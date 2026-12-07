@@ -1,0 +1,109 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html lang="en-US">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<title>Harden your software</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Harden your software">
+<meta name="generator" content="build.py">
+<link rel="stylesheet" type="text/css" href="../paper.css">
+
+<body>
+
+<h1 class="title">Harden your software</h1>
+<h2 class="author">David A. Wheeler</h2>
+<h2 class="date">2026-09-17 (<a href="https://www.linkedin.com/pulse/harden-your-software-david-a-wheeler-3w4le/">originally posted on LinkedIn</a>)</h2>
+
+<p>AI is <em>good</em> at finding software vulnerabilities. Attackers
+are <em>already</em> using AI to find and exploit software. Software
+developers must now use AI defensively, combining three approaches:</p>
+<ol type="1">
+<li>Keep components <strong>up to date,</strong> including
+<em>automating</em> updates. See my post <em>Accelerate Deployment for
+the Vulnerability Tsunami</em>.<br />
+</li>
+<li><strong>Find and fix</strong> vulnerabilities in software you
+develop. I’m working on a course about that.<br />
+</li>
+<li><strong>Harden</strong> your software so successful attacks are
+unlikely and/or will have lower impact.</li>
+</ol>
+<p>Let’s focus on that third part (hardening) with some examples.</p>
+<h1 id="validate-input">Validate input</h1>
+<p>A simple way to increase security <em>and</em> reliability is to make
+software <em>picky</em> about input. If input should be a number,
+<em>only</em> accept a number. For alphanumeric part numbers, <em>at
+least</em> restrict input to alphanumerics, and ideally verify them.
+Many attacks rely on absurd inputs, like including double quotes in
+numbers; thwart those attacks with robust input validation.</p>
+<p>Don’t depend <em>solely</em> on input validation; also apply other
+best practices:</p>
+<ul>
+<li>When generating SQL, use parameterized statements to automatically
+correctly escape data values.<br />
+</li>
+<li>When generating HTML from a web application, use a template engine
+to automatically escape HTML (countering XSS attacks).</li>
+</ul>
+<p>But input validation helps!</p>
+<h1 id="limit-the-value-of-secrets">Limit the value of secrets</h1>
+<p>Security often depends on secrets. If practical, <em>eliminate</em>
+or <em>reduce</em> the value of secrets. For example, if you’re creating
+a server, <em>don’t</em> store passwords in the clear. Instead, store
+their password hash (ideally with argon2id, but at least use bcrypt or
+PBKDF2), or switch to public/private approaches like passkeys.</p>
+<p>For example, the OpenSSF Best Practices Badge website once stored
+client user IDs inside a client-side cookie. The cookie was protected by
+a server-side secret. This is fine <em>if</em> the attacker never gains
+that secret. However, an attacker who <em>does</em> gain that secret
+could spoof <em>any</em> user (including admins!). We hardened it so the
+user instead receives a cryptographically random session id, protected
+by a secret, and the server maintains a table mapping a session id’s
+cryptographic hash to its user id. The secret became an <em>extra</em>
+layer; an attacker who possesses the secret <em>and</em> can read the
+session table <em>still</em> can’t spoof another user.</p>
+<p>If you can’t eliminate a secret, try automatically rotating it to
+limit its value. This counters attacks using stale data (e.g.,
+backups).</p>
+<h1 id="select-secure-oss-components">Select secure OSS components</h1>
+<p>Modern software development reuses components, almost always open
+source software (OSS). Choose your OSS carefully. If the OSS is
+important to your organization, work with the OSS maintainers and
+consider becoming a co-maintainer, to help ensure the OSS will best meet
+your needs (including security).</p>
+<h1 id="memory-safety">Memory safety</h1>
+<p>Most vulnerabilities in C or C++ code involve memory safety. Writing
+in a memory-safe language <em>completely</em> eliminates those kinds of
+vulnerabilities. Prefer memory-safe languages. Consider rewriting parts
+of existing code in memory-safe languages, where practical, if it
+handles untrusted data.</p>
+<h1 id="enable-hardening">Enable hardening</h1>
+<p>Enable mechanisms specifically designed for hardening:</p>
+<ul>
+<li>In web applications, set a rigorous Content Security Policy (CSP)
+that ensures JavaScript and CSS are in <em>separate</em> files from
+HTML.<br />
+</li>
+<li>For C and C++, apply the OpenSSF’s Compiler Options Hardening Guide
+for C and C++.<br />
+</li>
+<li>Harden component configuration.</li>
+</ul>
+<h1 id="conclusions">Conclusions</h1>
+<p>If you develop software, make it hard to exploit. Learn how to
+develop secure software, including how to harden. The EU Cyber
+Resilience Act (CRA) <em>requires</em> products to be secure by
+design.</p>
+<p>We at the OpenSSF provide some free courses, <em>Developing</em>
+<em>Secure Software (LFD121)</em> and <em>Secure AI/ML-Driven Software
+Development (LFEL1012)</em>. Take them! We focus on securing OSS, from
+its development through use. We at OpenSSF have many other guides and
+tools that may help you. Please check them out, or join us if you’re
+interested in helping!</p>
+<p><img
+src="images/harden-your-software-david-a-wheeler-3w4le/image1.jpg" /></p>
+<hr>
+<p class="center"><a href="index.html">David A. Wheeler's LinkedIn articles</a></p>
+
+</body>
+</html>
