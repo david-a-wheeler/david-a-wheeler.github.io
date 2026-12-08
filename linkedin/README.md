@@ -22,6 +22,10 @@ Row conventions:
   (adding it by hand is harmless; the build won't duplicate it).
 - The slug is the last path segment of the Pulse URL and names the
   generated files.
+- Third cell: a link to the LinkedIn article list, followed by
+  `(<a href="linkedin/index.html">mirror</a>)`. The LinkedIn list
+  needs a login, so the mirror link gives logged-out readers the same
+  list locally.
 
 ## Building (from this directory)
 
