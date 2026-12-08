@@ -58,7 +58,7 @@ Proof repeatability is vital. A single command re-verifies the entire suite in \
 
 ## Can you trust an AI-written proof?
 
-AI outputs are fallible, but deterministic verifiers independently validate every proof step proposed by the AI. Automated checks also prevented cheating by validating code identity, prohibiting unproven axioms or admitted claims, enforcing basic axiom dependencies, and verifying that preconditions aren’t contradictory. Trust relies only on typical formal assumptions, e.g., correct specifications, verification tools, hardware, and declared primitives.
+AI outputs are fallible, but deterministic verifiers independently validate every proof step proposed by the AI. Automated checks also prevented cheating by validating code identity, prohibiting unproven axioms or admitted claims, limiting each proof to approved axioms, and verifying that preconditions aren’t contradictory. Trust relies only on typical formal assumptions, e.g., correct specifications, verification tools, hardware, and declared primitives.
 
 ## Caveats
 
