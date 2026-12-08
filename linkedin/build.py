@@ -12,7 +12,11 @@ or as a visible link to a docs.google.com/document/d/<ID> URL.
 For each article this downloads Google's Markdown export (clean text;
 its images are downscaled base64 data URIs) and its docx export
 (full-resolution images in word/media/, whose file names match the
-Markdown image reference names).  It then writes:
+Markdown image reference names).  The HTML body promotes heading
+levels so the doc's top-level sections are H1, because paper.css
+numbers H1 as top-level sections and the page header already
+supplies the title H1; the stored Markdown keeps the doc's own
+levels.  It then writes:
 
     <slug>.md         cleaned Markdown, kept as the committed source
     <slug>.html       the page, styled by ../paper.css
@@ -252,6 +256,49 @@ def process_markdown(md, media, slug):
     return title, text, body, used
 
 
+def promote_headings(body):
+    """Promote the body's ATX headings so the top-level sections are
+    H1.  paper.css numbers H1 as top-level sections, and the page
+    header already supplies the title H1; a doc that uses H2 for its
+    sections would otherwise number as "0.1", "0.2", ...  Fenced
+    code blocks are left alone."""
+    lines = body.split("\n")
+
+    def fence_char(line):
+        m = re.match(r"^\s*(`{3,}|~{3,})", line)
+        return m.group(1)[0] if m else None
+
+    def step_fence(line, fence):
+        ch = fence_char(line)
+        if ch == fence:
+            return None
+        return ch if fence is None else fence
+
+    first = None
+    fence = None
+    for line in lines:
+        fence = step_fence(line, fence)
+        if fence is not None:
+            continue
+        m = re.match(r"^(#{1,6})\s", line)
+        if m:
+            first = len(m.group(1))
+            break
+    if first is None or first == 1:
+        return body
+    extra = first - 1
+    fence = None
+    out = []
+    for line in lines:
+        fence = step_fence(line, fence)
+        if fence is None:
+            m = re.match(r"^(#{1,6})\s", line)
+            if m:
+                line = line[extra:]
+        out.append(line)
+    return "\n".join(out)
+
+
 def pandoc_convert(md_text):
     pandoc = shutil.which("pandoc")
     if not pandoc:
@@ -356,7 +403,7 @@ def build_article(a, force):
     # has drifted.
     page = PAGE.format(title=html_mod.escape(a["title"]),
                        date=a["date"], pulse_url=a["pulse_url"],
-                       body=pandoc_convert(body).rstrip())
+                       body=pandoc_convert(promote_headings(body)).rstrip())
     write_atomic(html_path, page)
     return "downloaded" if downloaded else "rebuilt"
 

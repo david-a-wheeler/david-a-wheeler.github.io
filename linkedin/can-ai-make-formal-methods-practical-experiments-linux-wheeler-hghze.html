@@ -23,7 +23,7 @@ specifications or proofs. Warning: My experiments were limited to
 checking a few <em>small</em> Linux kernel functions for sequential
 correctness. Still, they suggest AI <em>can</em> make formal methods
 more practical.</p>
-<h2 id="understanding-program-proofs">Understanding program proofs</h2>
+<h1 id="understanding-program-proofs">Understanding program proofs</h1>
 <p><em>Formal methods</em> start with a formal <em>specification</em>
 stating unambiguously what the code must do. Their <em>real</em> power
 emerges if you mathematically prove that the program (or a model of it)
@@ -40,7 +40,7 @@ lines of code</a>; the Linux kernel has <em>tens of millions</em>.</p>
 <em>not</em> all claims. Human experts <em>can</em> handle the rest
 using hints or interactive proof assistants, but that’s costly. That
 requires rare expertise and is time-consuming.</p>
-<h2 id="the-experiment">The experiment</h2>
+<h1 id="the-experiment">The experiment</h1>
 <p>I tried proving two small functions in Linux 7.3.7:
 <code>hex_to_bin()</code> / <code>hex2bin()</code> (hex text to bytes)
 and <code>int_sqrt()</code> (integer square root). Proving even trivial
@@ -53,7 +53,7 @@ CVC5, Z3, and the OSS version of alt-ergo. I knew these supported
 unbounded loops and could handle Rust and C. The AI was Claude Code with
 Opus 5.5. I deliberately restricted my role to reviewing specifications
 and guiding the process, writing zero proofs myself.</p>
-<h3 id="step-1-install-tools">Step 1: Install tools</h3>
+<h2 id="step-1-install-tools">Step 1: Install tools</h2>
 <p>AI helped me install tools and resolve their problems. WP included
 Rocq definitions for bitwise operations (e.g., <code>&amp;</code>,
 <code>|</code>, <code>&lt;&lt;</code>) that were incompatible with
@@ -64,8 +64,8 @@ used ARM, not x86). To verify the setup, we successfully re-proved
 <code>memchr()</code> on unmodified code.</p>
 <p><strong>Lesson:</strong> AI helps implement formal tools by resolving
 environment and compatibility issues.</p>
-<h3 id="step-2-have-ai-draft-the-specification">Step 2: Have AI draft
-the specification</h3>
+<h2 id="step-2-have-ai-draft-the-specification">Step 2: Have AI draft
+the specification</h2>
 <p>A proof merely shows that the code implements its specification. We
 need a good spec, preferably one validated by humans.</p>
 <p>Writing specifications is difficult; AI accelerated it. Be sure to
@@ -75,21 +75,21 @@ millions of inputs) before human review.</p>
 <p><strong>Lesson:</strong> AI can draft specifications from existing
 code, documentation, and tests for human review, greatly lowering the
 barrier to spec creation.</p>
-<h3 id="step-3-use-only-automated-tools">Step 3: Use only automated
-tools</h3>
+<h2 id="step-3-use-only-automated-tools">Step 3: Use only automated
+tools</h2>
 <p>Why3 generated goals to prove specification compliance: 71 for
 <code>hex2bin()</code>/<code>hex_to_bin()</code> and 22 for
 <code>int_sqrt()</code>. Automated tools solved 51/71 and 19/22 (75%
 total). That’s good, but incomplete proofs are not proofs. We want
 <em>100%</em>.</p>
-<h3 id="step-4-have-ai-write-loop-invariants-and-hints">Step 4: Have AI
-write loop invariants and hints</h3>
+<h2 id="step-4-have-ai-write-loop-invariants-and-hints">Step 4: Have AI
+write loop invariants and hints</h2>
 <p>Formal methods require <em>loop invariants</em> to reason about
 loops. These are often difficult for humans to write. Claude Code
 generated them, changing solved goals to 90/92 and 28/32 (95% total).
 Note that adding invariants added more goals to prove.</p>
-<h3 id="step-5-the-hard-part-and-a-detour">Step 5: The hard part, and a
-detour</h3>
+<h2 id="step-5-the-hard-part-and-a-detour">Step 5: The hard part, and a
+detour</h2>
 <p>The remaining goals involved bitwise logic and nonlinear arithmetic,
 where many automated provers struggle. WP doesn’t directly expose bit
 shifts, making <code>(hi &lt;&lt; 4) | lo</code> hard to equate with
@@ -115,11 +115,11 @@ the code met these specs.</p>
 maximizing the use of automated provers via AI-generated hints,
 invariants, and assertions, using interactive provers as a last
 resort.</p>
-<h3 id="step-6-make-it-repeatable">Step 6: Make it repeatable</h3>
+<h2 id="step-6-make-it-repeatable">Step 6: Make it repeatable</h2>
 <p>Proof repeatability is vital. A single command re-verifies the entire
 suite in ~35 minutes on a 2-CPU VM.</p>
-<h2 id="can-you-trust-an-ai-written-proof">Can you trust an AI-written
-proof?</h2>
+<h1 id="can-you-trust-an-ai-written-proof">Can you trust an AI-written
+proof?</h1>
 <p>AI outputs are fallible, but deterministic verifiers independently
 validate every proof step proposed by the AI. Automated checks also
 prevented cheating by validating code identity, prohibiting unproven
@@ -127,7 +127,7 @@ axioms or admitted claims, enforcing basic axiom dependencies, and
 verifying that preconditions aren’t contradictory. Trust relies only on
 typical formal assumptions, e.g., correct specifications, verification
 tools, hardware, and declared primitives.</p>
-<h2 id="caveats">Caveats</h2>
+<h1 id="caveats">Caveats</h1>
 <p>This limited experiment targeted a few small functions to test
 feasibility. The process took ~2.5 hours of wall-clock time plus ~1.5
 hours fixing WP Rocq definitions. Crucially, these tools currently cover
@@ -138,7 +138,7 @@ is verified only for single-core</a>).</p>
 <p>Still, verifying sequential blocks is <em>useful</em>. This might
 eliminate entire defect <em>classes</em> (e.g., memory safety
 violations) in small, non-concurrent functions.</p>
-<h2 id="so-what">So what?</h2>
+<h1 id="so-what">So what?</h1>
 <p>These experiments (and <a
 href="https://www.imperialviolet.org/2026/11/15/proofauto2.html">others</a>)
 suggest formal methods costs have dropped, because AI can draft
