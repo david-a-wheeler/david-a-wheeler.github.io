@@ -1,5 +1,6 @@
 # Build local mirrors of my LinkedIn articles into this directory.
 #
+# Full workflow for adding and updating articles: README.md.
 # The article list is ../presentations.html: each row with a
 # linkedin.com/pulse/ link needs a Google Doc URL in the same row,
 # either as
