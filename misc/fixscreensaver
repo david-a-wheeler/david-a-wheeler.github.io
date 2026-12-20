@@ -1,0 +1,41 @@
+#!/bin/sh
+# fixscreensaver
+# Switch from the compiz window manager when xscreensaver is blanking,
+# to work around a bug in compiz.
+# By David A. Wheeler.  No copyright; released to the public domain
+# (it's not clear that this small script would even qualify for copyright).
+# Inspired by http://jsilva.komodoopenlab.com/blog/archives/187
+
+# Find a working window manager
+if [ -z "$OTHER_WM" ] ; then
+  for wm in twm metacity xfwm4 ; do
+    if which "$wm" > /dev/null ; then
+      OTHER_WM="$wm"
+    fi
+  done
+fi
+
+if [ -z "$OTHER_WM" ] ; then
+  echo "FAIL! Couldn't find another window manager!"
+fi
+
+xscreensaver-command -watch | \
+while read command; do
+  echo "COMMAND=$command"
+  case "$command" in
+    UNBLANK*)
+      # compiz –replace –sm-disable –ignore-desktop-hints ccp –loose-binding &
+      compiz-manager &
+      ;;
+    BLANK*)
+      $OTHER_WM --replace &
+      # Force restart, so that xscreensaver will run on top of new wm.
+      # This is racey, but there's no obvious way to do it otherwise;
+      # window managers don't "return" when ready, and there are many to
+      # choose from.
+      sleep 2
+      xscreensaver-command -restart
+       ;;
+  esac
+done &
+# ) > /dev/null 2> /dev/null &
