@@ -1,4 +1,4 @@
-#!/bin/env python2
+#!/usr/bin/env python3
 
 # by David A. Wheeler.
 # Version as of 2008-04-15
@@ -40,6 +40,6 @@ for line in fileinput.input():
       for value in linedata[1:]:
         cleanvalue = value.strip()
         if headers[position] != "" and cleanvalue != "":
-          print "%s %s %d %s" % (rowdate, headers[position], basis, cleanvalue)
+          print("%s %s %d %s" % (rowdate, headers[position], basis, cleanvalue))
         position += 1
 

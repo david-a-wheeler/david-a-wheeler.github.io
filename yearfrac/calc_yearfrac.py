@@ -1,4 +1,4 @@
-#!/bin/env python2
+#!/usr/bin/env python3
 
 # by David A. Wheeler.
 # Version as of 2008-04-19
@@ -383,7 +383,7 @@ def compare_results(date1, date2, basis, answer):
   global correct, incorrect
 
   if (basis < 0) or (basis > 4):
-    print "Bad basis"
+    print("Bad basis")
     exit(1)
 
   if   basis==0:  result=basis0(date1,date2)
@@ -393,21 +393,21 @@ def compare_results(date1, date2, basis, answer):
   elif basis==4:  result=basis4(date1,date2)
   elif basis==5:  result=basis5(date1,date2)
   else:
-    print "ERROR: No such basis:", basis
+    print("ERROR: No such basis:", basis)
     result = 0
 
   if abs(result - answer) > epsilon:
-    print "ERROR: Computed ", result, "expected", answer, "for basis=", basis, "dates", str(date1), str(date2)
+    print("ERROR: Computed ", result, "expected", answer, "for basis=", basis, "dates", str(date1), str(date2))
     incorrect[basis] += 1
   else:
-    print "CORRECT"
+    print("CORRECT")
     correct[basis] += 1
 
 
 # def convert_year(yyyy):
 #   year = int(yyyy)
 #   if year < 100:
-#     print "Bad year"
+#     print("Bad year")
 #     exit(1)
 #   if year < 100: year + 2000
 #   return year
@@ -419,9 +419,9 @@ def compare_results(date1, date2, basis, answer):
 #   yyyy2 = convert_year(yyyy2)
 #   basis = int(basis)
 #   answer = float(answer)
-#   print "Read:", yyyy1, mm1, dd1, "-", yyyy2, mm2, dd2, "basis=", basis, answer
+#   print("Read:", yyyy1, mm1, dd1, "-", yyyy2, mm2, dd2, "basis=", basis, answer)
 #   if yyyy1 == 1900 or yyyy2 == 1900:
-#      print "Skipping year 1900 tests - Excel gets them wrong"
+#      print("Skipping year 1900 tests - Excel gets them wrong")
 #      return
 #   date1 = date(yyyy1, int(mm1), int(dd1))
 #   date2 = date(yyyy2, int(mm2), int(dd2))
@@ -445,33 +445,33 @@ def process_row(linedata):
   answer = float(answer)
   if yyyy1 == 1900 or yyyy2 == 1900:
      # Quietly skip each 1900 row
-     # print "Skipping year 1900 tests - Excel gets them wrong"
+     # print("Skipping year 1900 tests - Excel gets them wrong")
      return
-  print "Read: %04d-%02d-%02d %04d-%02d-%02d basis=%d  %s" % (yyyy1, mm1, dd1, yyyy2, mm2, dd2, basis, answer)
+  print("Read: %04d-%02d-%02d %04d-%02d-%02d basis=%d  %s" % (yyyy1, mm1, dd1, yyyy2, mm2, dd2, basis, answer))
   date1 = date(yyyy1, int(mm1), int(dd1))
   date2 = date(yyyy2, int(mm2), int(dd2))
   compare_results(date1, date2, basis, answer)
 
 def show_results():
-  print "FINAL TALLY"
-  print "Correct:"
+  print("FINAL TALLY")
+  print("Correct:")
   for x in range(0,5):
-    print correct[x],
-  print
-  print "Incorrect:"
+    print(correct[x], end=" ")
+  print()
+  print("Incorrect:")
   for x in range(0,5):
-    print incorrect[x],
-  print
+    print(incorrect[x], end=" ")
+  print()
 
 # Process data
 
 f=open('yearfrac_data_basis.txt')
-print "Starting.  Note: Skipping year 1900 tests - Excel gets them wrong"
+print("Starting.  Note: Skipping year 1900 tests - Excel gets them wrong")
 
 for line in f:
   linedata = line.split()
   if len(linedata) < 4:
-    print "Error - line with wrong number of parameters: ", len(linedata)
+    print("Error - line with wrong number of parameters: ", len(linedata))
   else:
     process_row(linedata)
 

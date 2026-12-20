@@ -1,4 +1,4 @@
-#!/bin/env python2
+#!/usr/bin/env python3
 
 # by David A. Wheeler.
 
@@ -16,7 +16,7 @@
 def convert_year(yyyy):
   year = int(yyyy)
   if year < 100:
-    print "Bad year"
+    print("Bad year")
     exit(1)
   if year < 100: year + 2000
   return year
@@ -28,8 +28,8 @@ def process_row(linedata):
   basis = int(basis)
   answer = answer.strip()
   # answer = float(answer)
-  print "%s-%s-%s %s-%s-%s %s %s" % (yyyy1, mm1, dd1, yyyy2, mm2, dd2,
-                                     basis, answer)
+  print("%s-%s-%s %s-%s-%s %s %s" % (yyyy1, mm1, dd1, yyyy2, mm2, dd2,
+                                     basis, answer))
   linedata = linedata[8:]
   if len(linedata) >= 8:
     process_row(linedata)   # Recurse to handle additional data on row
@@ -41,7 +41,7 @@ f=open('yearfrac_data.txt')
 for line in f:
   linedata = line.split()
   if len(linedata) < 8:
-    print "Error - line with wrong number of parameters: ", len(linedata)
+    print("Error - line with wrong number of parameters: ", len(linedata))
   else:
     process_row(linedata)
 
