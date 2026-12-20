@@ -1,0 +1,167 @@
+# Makefile for:
+NAME=auto-destdir
+VERSION=1.12
+
+# This makefile generally follows the GNU coding standards
+# ("info standards") release process.
+# It does use mkdir's "-p"; "-p" is now part of the Single Unix Spec v3,
+# so it should be safe to use.
+
+SHELL=/bin/sh
+INSTALL=install -p
+
+# Set prefix to "/usr" if you want these installed in system locations.
+prefix=/usr/local
+# exec_prefix is not used in this package:
+exec_prefix=$(prefix)
+bindir=$(exec_prefix)/bin
+sbindir=$(exec_prefix)/sbin
+libexecdir=$(exec_prefix)/libexec
+datarootdir=$(prefix)/share
+datadir=$(datarootdir)
+# scriptdir holds the wrapped shell programs (architecture-independent):
+scriptdir=$(datadir)/$(NAME)
+mandir=$(datarootdir)/man
+man1dir=$(mandir)/man1
+# Used when creating RPM files:
+rpmbuilddir=$(HOME)/rpmbuild
+
+# DESTDIR can be set, if desired.
+
+INSTALL_PROGRAM=$(INSTALL)
+INSTALL_DATA=$(INSTALL) -m 644
+MKDIR=mkdir
+MKDIR_P=$(MKDIR) -p
+
+quoted_scriptdir='$(scriptdir)'
+
+all: run-redir Makefile
+
+run-redir: run-redir.in Makefile
+	# Do this before running "make install"; it sets up redirection.
+	rm -f run-redir
+	sed -e "s!^scriptdir=.*!scriptdir=$(quoted_scriptdir)!" -e 's/^# Edit this/# DO NOT EDIT THIS (generated from run-redir.in)/' < run-redir.in > run-redir
+	chmod a+rx run-redir
+	chmod a-w  run-redir
+
+test: all
+	./runtests 2>&1 | tee results
+#	@echo
+#	@echo "Differences with correct results (should be empty):"
+#	@echo "============= START ====================="
+#	@diff -u correct_results results || true
+#	@echo "=============  END  ====================="
+
+check: test
+
+# accept: results
+# 	@echo "Test results accepted"
+#	cp -p results correct_results
+
+installdirs:
+	$(MKDIR_P) "$(DESTDIR)$(bindir)"
+	$(MKDIR_P) "$(DESTDIR)$(scriptdir)"
+	$(MKDIR_P) "$(DESTDIR)$(man1dir)"
+	# Check to make sure that key dirs exist (and fail if they don't):
+	test -d "$(DESTDIR)$(bindir)" -a -d "$(DESTDIR)$(scriptdir)"
+
+# As required by the GNU coding standards, we install data and programs
+# one per line, and repeat the name of the file being installed, to work
+# around limitations of various old utilities.
+
+# We provide the target "do-install" for "make" implementations that
+# don't correctly handle .PHONY.  The problem is that we (must) have
+# a program named "install", so if make doesn't correctly implement
+# .PHONY, then make will get confused with the command "make install".
+# If you have such a (lousy) make, do "make do-install" instead
+# of "make install".  Or, install GNU make!
+
+do-install: installdirs
+	# Front-end programs, install in bindir:
+	$(INSTALL_PROGRAM) make-redir   "$(DESTDIR)$(bindir)/make-redir"
+	$(INSTALL_PROGRAM) run-redir    "$(DESTDIR)$(bindir)/run-redir"
+	# Wrapped commands, install in script directory (alphabetical order):
+	$(INSTALL_PROGRAM) chmod        "$(DESTDIR)$(scriptdir)/chmod"
+	$(INSTALL_PROGRAM) cp           "$(DESTDIR)$(scriptdir)/cp"
+	$(INSTALL_PROGRAM) install      "$(DESTDIR)$(scriptdir)/install"
+	$(INSTALL_PROGRAM) ln           "$(DESTDIR)$(scriptdir)/ln"
+	$(INSTALL_PROGRAM) mkdir        "$(DESTDIR)$(scriptdir)/mkdir"
+	$(INSTALL_PROGRAM) mv           "$(DESTDIR)$(scriptdir)/mv"
+	$(INSTALL_PROGRAM) touch        "$(DESTDIR)$(scriptdir)/touch"
+	# Support programs, also installed in the script directory:
+	$(INSTALL_PROGRAM) bogus-shell  "$(DESTDIR)$(scriptdir)/bogus-shell"
+	$(INSTALL_PROGRAM) redir_name   "$(DESTDIR)$(scriptdir)/redir_name"
+	# Man pages:
+	-$(INSTALL_DATA)   make-redir.1 "$(DESTDIR)$(man1dir)/make-redir.1"
+	-$(INSTALL_DATA)   run-redir.1  "$(DESTDIR)$(man1dir)/run-redir.1"
+
+install: do-install
+
+# install-strip doesn't really do anything different; nothing is compiled:
+install-strip: do-install
+
+uninstall:
+	# Remove front-end programs:
+	rm -f "$(DESTDIR)$(bindir)/make-redir"
+	rm -f "$(DESTDIR)$(bindir)/run-redir"
+	# Remove all wrapped commands:
+	rm -fr "$(DESTDIR)$(scriptdir)"
+	# Remove manual pages:
+	-rm -f "$(DESTDIR)$(man1dir)/make-redir.1"
+	-rm -f "$(DESTDIR)$(man1dir)/run-redir.1"
+
+make-redir.pdf: make-redir.1
+	man -t ./make-redir.1 | ps2pdf - make-redir.pdf
+
+run-redir.pdf: run-redir.1
+	man -t ./run-redir.1 | ps2pdf - run-redir.pdf
+
+pdf: make-redir.pdf run-redir.pdf
+
+# This works around the expansion done by "make":
+dollar=$
+
+tarball: pdf
+	@rm -f MANIFEST
+	@find . -maxdepth 1 -type f \! -name '*.tgz' \! -name '*.rpm'  \
+                \! -name 'Makefile' \! -name 'config.status'           \
+                \! -name 'run-redir'                                   \
+                \! -name ',testdir'                                    \
+	        \! -name 'index.html' \! -name 'results'               \
+	      | sed -e "s/^\.\//$(NAME)-$(VERSION)\//" > MANIFEST
+	@(cd ..; ln -s $(NAME) $(NAME)-$(VERSION))
+	(cd ..; tar -czvf $(NAME)/$(NAME)-$(VERSION).tgz `cat $(NAME)/MANIFEST`)
+	@(cd ..; rm $(NAME)-$(VERSION))
+
+dist: tarball
+
+rpm: tarball
+	test -d "$(rpmbuilddir)/SOURCES"
+	cp -p  $(NAME)-$(VERSION).tgz "$(rpmbuilddir)/SOURCES/"
+	rpmbuild -ba $(NAME).spec 
+	cp -p $(rpmbuilddir)/RPMS/*/$(NAME)-$(VERSION)-*.rpm \
+              $(rpmbuilddir)/SRPMS/$(NAME)-$(VERSION)-*.src.rpm ./
+	@echo "run 'make rpmlint' to check the result"
+
+rpmlint:
+	rpmlint $(NAME).spec $(rpmbuilddir)/RPMS/*/$(NAME)-$(VERSION)-*.rpm \
+                $(rpmbuilddir)/SRPMS/$(NAME)-$(VERSION)-*.src.rpm
+
+print:
+	man -t ./make-redir.1 | lp
+	man -t ./run-redir.1 | lp
+	enscript -G README
+
+# Makefile is generated from Makefile.in.
+clean:
+	rm -fr Makefile config.status run-redir ,testdir ,destdir
+
+distclean: clean
+
+# This is recommended by the GNU conventions:
+Makefile: configure Makefile.in
+	if [ -x config.status ] ; then ./config.status ; else ./configure ; fi
+
+.PHONY: accept all clean dist distclean do-install install install-strip \
+        tarball test pdf rpm rpmlint print uninstall
+

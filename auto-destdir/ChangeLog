@@ -1,0 +1,143 @@
+2012-02-09 Matthew Reschke <mreschke19@gmail.com>
+	* Patched "install" so all short parameters (-g -m -o -S) have
+	  no = sign and their value is adjacent instead of with a space,
+	  so -m644 etc…, found it didn't like the space either.
+	  Tested this with a few dozen builds.
+
+2009-02-09 David A. Wheeler <dwheeler, at, dwheeler.com>
+	* Changed "touch" so it invokes /usr/bin/touch instead of /bin/touch,
+	  per suggestion from Matthew Reschke.
+
+2009-09-10 David A. Wheeler <dwheeler, at, dwheeler.com>
+	* Added wrapper for "touch" command (I found a DESTDIR patch that
+	  actually used touch, justifying this).
+	* Simplified code (removed DEBUG stuff, moved common code together).
+	  In particular, redir_name no longer takes a second parameter
+	  (since in all cases it was $REDIR_DESTDIR), and run-redir now
+	  sets REDIR_DESTDIR (eliminating duplicate code elsewhere).
+	* Automatically create the DESTDIR directory if
+	  it doesn't exist and something is getting redirected.
+	  This saves the trouble of creating it.  This normally happened
+	  before, because a write to a file would create matching parents
+	  (and there is always a "/"), but doing this in all cases makes it
+	  certain even in special cases.
+	* Expanded man documentation of make-redir(1). Made it clear that
+	  it is also useful for local package installs (like GNU stow),
+	  gave a specific example of how to use in an RPM .spec file,
+	  and fixed formatting. Clarified how to override it.
+	* Tweaked Makefile.in to better comply with GNU Coding standards.
+	* Changed make-redir so that it sets MKDIR_P as well as MKDIR, and
+	  MKDIR="mkdir" no longer has the -p option.  We don't really need
+	  "-p" in MKDIR any more, due to the refactoring of redir_name
+	  that creates matching directories wherever necessary.
+	  Also, it's conceivable that an install script could depend
+	  on mkdir without -p would *fail* when a directory already exists.
+	  In general, using $(mkinstalldirs) in a Makefile/Makefile.ams is an
+	  anachronism; a modern Makefile.ams should use $(MKDIR_P) instead:
+	  http://www.mail-archive.com/rpm-maint@lists.rpm.org/msg00389.html
+	  Since MKDIR_P is now overridden, someone who has a makefile with:
+	  MKDIR_P=/bin/mkdir -p
+	  will work correctly now in make-redir.
+
+
+2009-09-02 David A. Wheeler <dwheeler, at, dwheeler.com>
+	* Release version 1.10.
+	* Test suite has many more tests
+	* Test suite changed so it works in Cygwin.
+	* Simplified .spec file.
+	* Simplified bogus-shell, so it works on Cygwin.
+	* make-redir sets MAKESHELL, making Cygwin happy.
+	* run-redir returns redirected scriptdir, simplifying testing
+	* Test suite ,destdir now local, eliminating possible interference
+	* In make-redir, remove 'set -u' so that a simple "make-redir" without
+	  arguments will work correctly.
+	* run-redir now errors out if DESTDIR and REDIR_DESTDIR are unset;
+	  that way, the error message is sent immediately.
+	* Moving to 2-digit minor version numbers means
+	  that programs that don't know how to sort version numbers will
+	  work correctly (for a while).
+
+2009-08-27 David A. Wheeler <dwheeler, at, dwheeler.com>
+	* Release version 1.7
+	* Made changes to RPM .spec per:
+	  https://bugzilla.redhat.com/show_bug.cgi?id=518766
+	* Fixed bug in run-redir (reference scriptdir)
+	* "make clean" removes the subdirectory ,testdir
+
+2009-08-27 David A. Wheeler <dwheeler, at, dwheeler.com>
+	* Release new version 1.6.
+	* Major changes to the test suite (especially "runtests").
+	  The old test system simply printed what
+	  WOULD happen, but (1) this made it impossible to test what happened
+	  as state changed, (2) this ended up NOT testing important stuff, and
+	  (3) made wrappers longer (to deal with 'dryrun').
+	  Now the tests truly run the commands and check the results.
+	  Added more tests, in particular, it now tests make-redir
+	  (which is the primary point of the whole thing).
+	* Refactored code so that "redir_name" does more work instead of
+	  having each wrapper re-do things separately (see --read, --write).
+	  This should make it easier to write future wrappers, and make it
+	  easier to understand/check them for correctness.
+	  I modified the tests first, so that the refactoring
+	  was more likely to be right (!).
+	* As a result of the above, eliminated a few subtle bugs.
+
+2009-08-23 David A. Wheeler <dwheeler, at, dwheeler.com>
+	* Minor fix in man page: "are are" -> "are"
+
+2009-08-23 David A. Wheeler <dwheeler, at, dwheeler.com>
+	* Release new version 1.5.
+	* Fix ./configure so error messages report the problem
+	  correctly and handle empty values correctly.
+	* Remove debug-disabler in RPM .spec file.
+
+2009-08-23 David A. Wheeler <dwheeler, at, dwheeler.com>
+	* Modified .spec file to use %configure.  This sets bindir and datadir
+	  (as required by Fedora) and eliminates a spurious rpmlint warning.
+
+2009-08-22 David A. Wheeler <dwheeler, at, dwheeler.com>
+	* Modified so that run-redir is generated from run-redir.in
+
+2009-08-21 David A. Wheeler <dwheeler, at, dwheeler.com>
+	* Added "mv" and "chmod" as wrapped commands.
+
+2009-08-14 David A. Wheeler <dwheeler, at, dwheeler.com>
+	* The redirecting "mkdir" is now actually installed (Makefile error)
+	* Modified so that filenames with embedded spaces work correctly.
+	  Primarily done by sprinkling IFS=`printf '\n\t'`
+	* Modified redir_name so that it automatically creates any directory
+	  that is not in the redirected directory but is in
+	  the original directory.
+	  This eliminates some subtle errors (e.g., when using mkdir without
+	  -p) and improves redirection.  This presumes you are not REMOVING
+	  redirected files during installation, but that is usually true!
+	* make-redir now notices if it is passed a "DESTDIR=" option; if
+	  it is, it automatically sets DESTDIR to that value.  Before,
+	  you HAD to set DESTDIR as an environment variable, but the RPM
+	  template for Fedora has DESTDIR= as a parameter. That now works.
+	* Modified run-redir to only depend on sh, not bash
+	  (so if you only need to redirect to scripts not needing bash,
+	  you won't need bash).  Many wrappers fundamentally
+	  require bash, so you still need bash to run it.
+	* Added support for a REALMAKE environment variable, and documented
+	  it in the man page.
+	* Modified ./configure so that null directory names are forbidden
+	  as parameters.
+
+2009-08-12 David A. Wheeler <dwheeler, at, dwheeler.com>
+        * Modified to more closely comply with the GNU coding standards.
+	  In particular, Makefile now uses GNU variables like "prefix",
+	  and there is a "configure" program that takes "--prefix=".
+	  Modified installation documentation to match.
+	* /[Uu]sers/* is now considered a home directory, and not redirected
+	  (per MacOS X, Vista, and probably others)
+	* Note: Version 1.0 is copyright IDA; 1.1 retains that copyright,
+	  but the additions in version 1.1 are copyright David A. Wheeler.
+	  The software continues to be released under the "MIT" license.
+
+2009-08-10 David A. Wheeler <dwheeler, at, dwheeler.com>
+        * Permission granted for public release of version 1.0.
+
+2009-02-17 David A. Wheeler <dwheeler, at, dwheeler.com>
+        * Initial version 1.0
+

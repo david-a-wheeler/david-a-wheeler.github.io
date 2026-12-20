@@ -1,0 +1,317 @@
+#!/bin/bash
+# Run tests of redirection.
+
+# This is written so it will also work on Cygwin.
+
+set -eu
+IFS=`printf '\t'`
+
+# Set up test environment:
+
+startingdir=`pwd`
+
+# Cygwin/Windows has terrible problems with files that include hidden spaces.
+# Deal with this, in part, by silently changing the prefix
+# "/cygdrive/c/Documents and Settings" to "/home" for testing purposes:
+startingdir=`printf "%s" "$startingdir" |
+  sed -e 's/^\/cygdrive\/c\/Documents and Settings/\/home/'`
+
+scriptdir="$startingdir"
+
+# Make run-redir and make-redir work correctly:
+export RUN_REDIR_SCRIPTDIR="$scriptdir"
+
+# NOTE: The PATH is normal until we invoke "runtest", so outside of "runtest"
+# it's safe to use normal Unix commands to check files, copy them, etc.
+
+# We actually execute the commands, so no need for this:
+# export REDIR_DESTDIR_DEBUG="dryrun"
+
+# Put in $HOME, not in /tmp, to avoid many security issues if there
+# are others using /tmp.
+export DESTDIR="$startingdir/,destdir"
+/bin/rm -fr "$DESTDIR"
+# Don't pre-create it; the tools should do this automatically.
+# /bin/mkdir -p "$DESTDIR"
+
+export TESTDIR="$startingdir"/,testdir
+/bin/rm -fr "$TESTDIR"
+/bin/mkdir -p "$TESTDIR"
+cd "$TESTDIR"
+
+echo "myprogram" > myprogram
+echo "a" > a
+echo "c" > c
+echo "d" > d
+echo "x" > d
+cp -p "$startingdir/testmakefile" "$TESTDIR"
+
+# Test helper routines
+
+fail () {
+  echo "FAIL: $1"
+  exit 1
+}
+
+runtest () {
+  "$scriptdir/run-redir" "$@"
+}
+
+# Perform tests:
+
+echo
+echo
+echo "Testing redirected mkdir."
+[ ! -d "$DESTDIR/usr/share/stuff" ] || fail "stuff directory pre-existed!"
+runtest mkdir -p /usr/share/stuff
+[ -d "$DESTDIR/usr/share/stuff" ] || fail "did not create stuff directory"
+
+echo "Non-redirected directory"
+[ ! -d "$TESTDIR/local" ] || fail "local directory pre-existed!"
+runtest mkdir local
+[ -d "$TESTDIR/local" ] || fail "did not create local directory"
+
+echo "Creating a /usr/share/auto-destdir (should be redirected)"
+[ ! -d "$DESTDIR/usr/share/auto-destdir" ] || fail "Pre-existed!"
+runtest mkdir -p /usr/share/auto-destdir
+[ -d "$DESTDIR/usr/share/auto-destdir" ] || fail "did not create directory"
+
+echo
+echo
+echo "Testing redirected cp."
+echo "Simple cp of 1 file to a redirected directory."
+runtest cp myprogram /usr/bin
+[ -d "$DESTDIR/usr/bin" ] || fail "Did not create directory"
+[ -f "$DESTDIR/usr/bin/myprogram" ] || fail "Did not copy myprogram file"
+cmp myprogram "$DESTDIR/usr/bin/myprogram" || fail "Unequal copy"
+
+echo "cp parameters"
+runtest cp -r --no-preserve=timestamps --backup=simple -u a /usr/bin
+[ -f "$DESTDIR/usr/bin/a" ] || fail "Did not copy a file"
+cmp a "$DESTDIR/usr/bin/a" || fail "Unequal copy"
+
+echo "cp of local files (should NOT redirect)."
+runtest cp a b
+[ -f "b" ] || fail "Did not copy local file"
+cmp a b || fail "Unequal copy"
+
+echo "Test >2 files"
+runtest cp -r a b /usr/bin
+[ -f "$DESTDIR/usr/bin/b" ] || fail "Did not copy a file"
+cmp a "$DESTDIR/usr/bin/a" || fail "Unequal copy of a"
+cmp b "$DESTDIR/usr/bin/b" || fail "Unequal copy of b"
+
+echo "2 parameters, named file as destination in dest. dir."
+runtest cp a /etc/b
+[ -d "$DESTDIR/etc" ]   || fail "Did not create /etc"
+[ -f "$DESTDIR/etc/b" ] || fail "Did not create /etc/b"
+cmp a "$DESTDIR/etc/b"  || fail "Unequal copy to b"
+
+echo "Named target, 1 param"
+runtest cp a n
+runtest cp -t /usr/bin n
+[ -f "$DESTDIR/usr/bin/n" ] || fail "Did not create /usr/bin/n"
+cmp a "$DESTDIR/usr/bin/n"  || fail "Unequal copy to n"
+
+echo "Named target, 2 params"
+runtest cp a m
+runtest cp a p
+runtest cp -t /usr/bin m p
+[ -f "$DESTDIR/usr/bin/m" ] || fail "Did not create /usr/bin/m"
+[ -f "$DESTDIR/usr/bin/p" ] || fail "Did not create /usr/bin/p"
+cmp a "$DESTDIR/usr/bin/m"  || fail "Unequal copy to m"
+cmp a "$DESTDIR/usr/bin/p"  || fail "Unequal copy to p"
+
+echo "Copying if the original doesn't exist in redirected dir (use original)"
+runtest cp /dev/null /dev/null1
+[ -f "$DESTDIR/dev/null1" ] || fail "Did not create /dev/null1"
+
+echo "Copying if the original DOES exist in redirected dir (use redirected dir)"
+touch "$DESTDIR/usr/bin/a"
+runtest cp /usr/bin/a /usr/bin/a1
+[ -f "$DESTDIR/usr/bin/a1" ] || fail "Did not create /usr/bin/a1"
+cmp "$DESTDIR/usr/bin/a" "$DESTDIR/usr/bin/a1"  || fail "Unequal: a != a1"
+
+echo "Copying to a filename with an embedded space"
+runtest cp a "/usr/share/auto-destdir/Change Log"
+[ -f "$DESTDIR/usr/share/auto-destdir/Change Log" ] ||
+   fail "Did not create filename correctly"
+cmp a "$DESTDIR/usr/share/auto-destdir/Change Log" || fail "Unequal"
+
+echo
+echo
+echo "Testing redirected install."
+runtest install myprogram /usr/bin
+[ -f "$DESTDIR/usr/bin/myprogram" ] || fail "Did not create /usr/bin/myprogram"
+cmp myprogram "$DESTDIR/usr/bin/myprogram" || fail "Unequal"
+
+echo "With -p"
+runtest cp a i
+runtest install -p i /usr/bin
+[ -f "$DESTDIR/usr/bin/i" ] || fail "Did not create /usr/bin/i"
+cmp a "$DESTDIR/usr/bin/i" || fail "Unequal"
+
+echo "Multiple files"
+runtest install -p a c /bin
+[ -f "$DESTDIR/bin/a" ] || fail "Did not create /usr/bin/a"
+[ -f "$DESTDIR/bin/c" ] || fail "Did not create /usr/bin/c"
+cmp a "$DESTDIR/bin/a" || fail "Unequal a"
+cmp c "$DESTDIR/bin/c" || fail "Unequal c"
+
+echo "Using -t"
+runtest install -t /usr/bin d
+[ -f "$DESTDIR/usr/bin/d" ] || fail "Did not create /usr/bin/d"
+cmp d "$DESTDIR/usr/bin/d" || fail "Unequal d"
+
+
+echo "The -d option"
+[ ! -d "$DESTDIR/usr/share/fiddly" ] || fail "Directory pre-existed."
+runtest install -d /usr/share/fiddly
+[ -d "$DESTDIR/usr/share/fiddly" ] || fail "Directory not created."
+
+echo "The -d option, >1 arg"
+runtest install -d /usr/share/fiddly1 /usr/share/fiddly2
+[ -d "$DESTDIR/usr/share/fiddly1" ] || fail "Directory not created: fiddly1"
+[ -d "$DESTDIR/usr/share/fiddly2" ] || fail "Directory not created: fiddly2"
+
+echo
+echo
+echo "Testing redirected ln."
+runtest ln a z
+[ -f z ] || fail "Did not create z"
+
+echo "Symbolic"
+runtest ln -s a y
+[ -L y ] || fail "Did not create symlink y"
+[ `readlink y` = a ] || fail "Link does not point to 'a'"
+
+echo "Symbolic - absolute, redirected"
+runtest ln -s /usr/bin/fred /usr/bin/sam
+[ -L "$DESTDIR/usr/bin/sam" ] || fail "Did not create link /usr/bin/sam"
+[ `readlink "$DESTDIR/usr/bin/sam"` = /usr/bin/fred ] ||
+ fail "Did not create link /usr/bin/sam to correct location"
+
+echo "Symbolic, redirected"
+runtest ln -s fred /usr/bin/sam2
+[ -L "$DESTDIR/usr/bin/sam2" ] || fail "Did not create link /usr/bin/sam2"
+# This one is debatable:
+[ `readlink "$DESTDIR/usr/bin/sam2"` = fred ] ||
+ fail "Did not create link /usr/bin/sam2 to correct location"
+
+echo "Symbolic, while in priv dir"
+pushd /usr/bin &>/dev/null
+runtest ln -s fred ginger
+popd &>/dev/null
+[ -L "$DESTDIR/usr/bin/ginger" ] || fail "Did not create link /usr/bin/ginger"
+[ `readlink "$DESTDIR/usr/bin/ginger"` = fred ] ||
+ fail "Did not create link /usr/bin/ginger to correct location"
+
+echo "Hard link of existing file into directory"
+runtest ln /usr/bin/tr /usr/bin/newname
+[ -f "$DESTDIR/usr/bin/newname" ] || fail "Did not create newname"
+
+echo
+echo
+echo "Testing redirected mv."
+touch x
+rm -f y
+echo "local mv"
+runtest mv x y
+[ -f "y" ] || fail "Did not move to y"
+[ \! -f "x" ] || fail "Still have x!"
+
+echo "mv from local to DESTDIR/usr/lib"
+runtest mv y /usr/lib
+[ -f "$DESTDIR/usr/lib/y" ] || fail "Did not move to y"
+
+echo "mv in DESTDIR"
+runtest mv /usr/lib/y /usr/lib/yy
+[ ! -f "$DESTDIR/usr/lib/y" ] || fail "Old 'y' still exists!"
+[ -f "$DESTDIR/usr/lib/yy" ] || fail "Did not move to yy"
+
+echo
+echo
+echo "Testing redirected chmod."
+echo "Simple chmod in local directory"
+# Originally this test removed READ (a-r), but this test failed
+# in Cygwin.  Removing WRITE access works, so do that instead:
+echo "Hello" > yyy
+runtest chmod -R a-w yyy
+[ \! -w "yyy" ] || fail "Did not change permissions in local yyy"
+
+echo "chmod in DESTDIR"
+rm -f y
+cp a y
+runtest cp y /usr/bin/
+[ -r "$DESTDIR/usr/bin/y" ] || fail "We have /usr/bin/y"
+runtest chmod a-w /usr/bin/y
+[ \! -w "$DESTDIR/usr/bin/y" ] || fail "Did not change permissions /usr/bin/y"
+
+echo "chmod --reference"
+cp a zz
+runtest cp zz /usr/bin
+runtest chmod --reference=/usr/bin/y /usr/bin/zz
+[ \! -w "$DESTDIR/usr/bin/zz" ] || fail "Did not change permissions"
+
+echo
+echo
+echo "Testing redirected touch."
+echo "Simple touch in local directory"
+[ \! -f "touchme1" ] || fail "File pre-exists!"
+runtest touch touchme1
+[ -f "touchme1" ] || fail "Did not create touchme1"
+
+echo "Simple touch in redirected /usr/bin"
+[ \! -f "$DESTDIR/usr/bin/touchme2" ] || fail "File pre-exists!"
+runtest touch /usr/bin/touchme2
+[ -f "$DESTDIR/usr/bin/touchme2" ] || fail "Failed to create file"
+
+echo "Redirected touch with fixed time"
+[ \! -f "$DESTDIR/usr/bin/touchme3" ] || fail "File pre-exists!"
+runtest touch -t 200001011200.00 /usr/bin/touchme3
+[ -f "$DESTDIR/usr/bin/touchme3" ] || fail "Failed to create file"
+filetime=`stat -c '%y' "$DESTDIR/usr/bin/touchme3"`
+[ "${filetime:0:19}" = "2000-01-01 12:00:00" ] || fail "Failed to set time"
+
+echo "Redirected touch with --reference"
+[ \! -f "$DESTDIR/usr/bin/touchme4" ] || fail "File pre-exists!"
+runtest touch --reference=/usr/bin/touchme3 /usr/bin/touchme4
+[ -f "$DESTDIR/usr/bin/touchme4" ] || fail "Failed to create file"
+filetime=`stat -c '%y' "$DESTDIR/usr/bin/touchme4"`
+[ "${filetime:0:19}" = "2000-01-01 12:00:00" ] || fail "Failed to set time"
+
+echo "Redirected touch with -r"
+[ \! -f "$DESTDIR/usr/bin/touchme5" ] || fail "File pre-exists!"
+runtest touch -r /usr/bin/touchme3 /usr/bin/touchme5
+[ -f "$DESTDIR/usr/bin/touchme5" ] || fail "Failed to create file"
+filetime=`stat -c '%y' "$DESTDIR/usr/bin/touchme5"`
+[ "${filetime:0:19}" = "2000-01-01 12:00:00" ] || fail "Failed to set time"
+
+echo
+echo
+echo "Testing make-redir"
+[ \! -f "atest" ] || fail "We already have atest - we shouldn't yet."
+runtest make-redir -f testmakefile
+[ -f "atest" ] || fail "Created atest"
+
+runtest make-redir -f testmakefile DESTDIR="$DESTDIR" install
+[ -f "$DESTDIR/usr/bin/atest" ] || fail "Failed to copy to /usr/bin/atest"
+[ -f "$DESTDIR/usr/bin/atest2" ] || fail "Failed to copy to /usr/bin/atest2"
+[ -f "$DESTDIR/usr/bin/atest3" ] || fail "Failed to copy to /usr/bin/atest3"
+
+# echo
+# echo "TEST DIRECTORY CONTAINS:"
+# find . -print
+# echo
+# echo "DESTDIR CONTAINS:"
+# find "$DESTDIR" -print
+
+# Remove "local" so that "make dist" doesn't have to deal with >1 level
+rmdir local
+
+echo
+echo
+echo "DONE TEST"
+
+# Do not remove test directory or DESTDIR, so we can examine them
+

@@ -1,0 +1,214 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<title>Auto-DESTDIR Home Page (make-redir and run-redir)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Auto-DESTDIR Home Page (make-redir and run-redir)">
+<meta name="keywords" content="DESTDIR, auto-DESTDIR, make-redir, run-redir, redirect, install, automatic, source, tarball, RPM, deb, GNU, make, build root, buildroot, David, Wheeler, David A. Wheeler, one-click install, source code install, Linux, Unix, POSIX">
+
+</head>
+<body bgcolor="#FFFFFF">
+<center><h1><font color="#339900">Auto-DESTDIR</font></h1></center>
+<p>
+This is the main web site for <i>Auto-DESTDIR</i>, a set of
+programs for POSIX/Unix/Linux systems
+that helps automate program installation from source code.
+The Auto-DESTDIR tools (run-redir and make-redir)
+redirect file installations so that the installed
+files are placed inside the the $DESTDIR directory,
+<i>even if</i> the provided programs or
+&#8220;makefile&#8221; doesn&#8217;t support the DESTDIR convention.
+In most cases you can replace &#8220;make install&#8221; with
+&#8220;make-redir DESTDIR=xyz install&#8221;, and
+suddenly the DESTDIR environment variable will be implemented, allowing
+you to store files in a different place than where they run from &mdash;
+even if the original makefile doesn&#8217;t support DESTDIR.
+It will even automatically create directories as necessary
+(e.g., if $DESTDIR/usr/bin doesn&#8217;t exist, and a program tries to copy
+a file into /usr/bin/somename, then Auto-DESTDIR
+will automatically create the directory
+$DESTDIR/usr/bin and then copy the file into $DESTDIR/usr/bin/somename).
+Auto-DESTDIR is released under the
+<a href="COPYING">&#8220;MIT&#8221; license</a>, so it is
+Free-libre/open source software (FLOSS).
+</p>
+<p>
+Below is a longer explanation on why supporting DESTDIR is useful,
+user testimonials, how it works,
+future directions, and downloadables (including documentation).
+</p>
+
+<h1>Why is supporting DESTDIR useful?</h1>
+<p>
+Many programs for Unix/Linux are provided as source code; they must be
+configured, built, and installed, and that last step is normally performed
+by typing &#8220;make install&#8221;.
+The &#8220;make install&#8221; step normally writes directly
+to privileged directories like &#8220;/usr/bin&#8221;
+to perform the installation.
+Unfortunately, because of security concerns and other issues,
+this is often no longer permitted.
+The DESTDIR convention resolves this, but only (til now) if
+programs supported it.
+</p>
+<p>
+Why is supporting DESTDIR important?
+Here are two examples:
+<ul>
+<li>
+<b>DESTDIR helps create native packages</b>. The tools for creating native
+packages in deb and rpm formats (the two most popular Linux distribution
+package formats) require that &#8220;installed&#8221; files be specially-placed by
+a &#8220;make install&#8221; during package creation. This is something
+DESTDIR enables. For example, Debian&#8217;s documentation explains
+that during the packaging process, you must &#8220;install the program
+into a temporary subdirectory from which the maintainer tools will
+build a working... package. Everything that is contained in this
+directory will be installed on a user&#8217;s system when they install
+your package...&#8221;.
+<a href="http://fedoraproject.org/wiki/How_to_create_an_RPM_package#.25install_section">
+Fedora&#8217;s Creating Package HowTo</a>
+has similar requirements for Fedora.
+For example, when creating a package for an RPM-based system like Fedora,
+the &#8220;installation&#8221; would actually copy files into an intermediate location
+(called the &#8220;build root&#8221;, though &#8220;install root&#8221; would be more accurate).
+The packaging software then copies files from
+that intermediate location (e.g., the build root)
+into an archive for <i>later</i> installation in the final
+&#8220;right&#8221; place. It&#8217;s easy to specially place files to be installed if
+the program already supports the &#8220;DESTDIR&#8221; variable, because DESTDIR
+tells the installer the intermediate location to install software.
+(For example, to create an RPM package, just set DESTDIR to %{buildroot}
+and you&#8217;re done!)
+But if the software source code does not support DESTDIR,
+it can be difficult to create native packages.
+<li>
+<b>DESTDIR helps install local packages from source</b>.
+Many people use programs
+like GNU stow (or similar conventions) to help manage locally-installed
+packages from source code.
+Examples of such programs include
+<a href="http://www.gnu.org/software/stow/stow.html">
+GNU stow</a> (GPL),
+<a href="http://www.gormand.com.au/peters/tools/graft/graft.html">Graft</a> (GPL),
+<a href="http://www.encap.org/">Encap/epkg</a> (<a href="http://directory.fsf.org/project/epkg/">GPL</a>),
+<a href="http://www.toastball.net/toast/">toast</a> (GPLv3+),
+<a href="http://xstow.sourceforge.net/">xstow</a> (GPL, a C++ re-implementation
+of GNU stow),
+<a href="http://www.rc0.org.uk/spill">spill</a> (GPL, in C),
+and
+<a href="http://www.pvv.ntnu.no/~arnej/store/storedoc.html">STORE</a> (GPL).
+For example, GNU stow is designed to let you
+store a program into some directory like /usr/local/stow/MYPROGRAM and
+have binaries in /usr/local/stow/MYPROGRAM/bin/myprogram, yet have the
+program be invoked as /usr/local/bin/myprogram.  That way, plug-ins and
+extensions will automatically work correctly.  GNU stow&#8217;s documentation
+specifically notes that you need to do this. GNU stow&#8217;s documentation
+suggests using make prefix=Y install as a work-around, but as they note,
+many programs (including emacs!) automatically force a recompilation
+when the prefix is changed, making this moot. It can also cause subtle
+problems when installing; it makes more sense to have a separate prefix
+and DESTDIR value, so that each can be used where appropriate.
+</ul>
+</p>
+
+<h1>User testimonials</h1>
+<p>
+"Great set of bash scripts, would be very hard to write 
+my port manager without it...  Love the program man, working great."
+- Matthew Reschke
+<!-- mreschke19 at gmail d0t com -->
+</p>
+
+<h1>How it works</h1>
+<p>
+Auto-DESTDIR is implemented using a set of bash shell scripts that
+wrap typical install commands (such as install, cp, ln, and mkdir).
+These wrappers are placed in a special directory.
+The run-redir command modifies the PATH so that the directory with these
+scripts is listed first, and then runs the given command.
+The make-redir command invokes &#8220;make&#8221; using run-redir, along with
+some extra settings to simplify things.
+For more information on this approach,
+and why this is a good way to automate DESTDIR, see the paper
+<a href="http://www.dwheeler.com/essays/automating-destdir.html">
+Automating DESTDIR</a>, especially its
+<a href="http://www.dwheeler.com/essays/automating-destdir.html#wrappers">
+section on wrappers</a>.
+Yes, this <i>is</i> an odd way to solve the problem.
+But other &#8220;technically correct&#8221; solutions turn out to have serious
+problems that make them &#8220;not work&#8221; in practice.
+This approach is small, easy to understand, highly portable, and reliable
+(since it&#8217;s not sensitive to race conditions and small architectural changes);
+in short, it works in &#8220;real life&#8221;.
+Some advantages of this approach, compared to the &#8220;obvious&#8221;
+approaches, are that:
+<ul>
+<li>Unlike LD_PRELOAD-based approaches, it works with the commands that
+install scripts use (commands like cp and mkdir are often statically linked).
+It does not suffer from race conditions when the C library upgrades, and
+it works well with programs that <i>do</i> depend on setting LD_PRELOAD
+(e.g., auto-DESTDIR works just fine with fakeroot).</li>
+<li>Unlike ptrace()-based approaches, it does not require complex,
+low-level, architecture-sensitive manipulation; that means it's portable
+and it keeps working when low-level details are changed.</li>
+<li>Unlike chroot()-based approaches, it does not require special security
+privileges, and it doesn't require any complicated/time-consuming
+effort to create the chroot environment.
+Since it has no security ramifications, and it's very fast to use, people
+are more likely to be willing to use it.
+</li>
+</ul>
+</p>
+
+<h1>Future directions</h1>
+<p>
+My hope is that auto-DESTDIR will be a helpful step toward one-click
+installation of most programs directly from source code on typical
+Unix/Linux systems.
+There are lots of useful programs out there for Unix and Linux, and programs
+like
+<a href="http://www.toastball.net/toast/">toast</a> help make them easy
+to install, but little awkwardnesses like failure to support DESTDIR
+make it difficult to automate installation.
+Hopefully this tool will make it easier to automate the whole process.
+</p>
+<p>
+You might also be interested in the related
+<a href="http://www.dwheeler.com/user-union/index.html">user-union</a>
+(a union filesystem for unprivileged users).
+I'm designing user-union so that it can work together with auto-destdir.
+</p>
+
+<h1>Downloads available</h1>
+<p>
+You may:
+<ul>
+<li>View the documentation, esp. the <a href="README">README</a>,
+<a href="make-redir.pdf">make-redir manual page</a>, and the
+<a href="run-redir.pdf">run-redir manual page</a>.
+<li><a href="COPYING">View the license (&#8220;MIT&#8221; license)</a>
+<li><a href="auto-destdir-1.11.tgz">Download the current version of auto-destdir (version 1.11)</a>
+<li>See the paper <a href="http://www.dwheeler.com/essays/automating-destdir.html">Automating DESTDIR</a>.
+<li>This package is in the yum repositories of
+Fedora 10 and Fedora 11, and will be part of the upcoming Fedora 12.
+<a href="http://fedoraproject.org/wiki/PackageMaintainers/CreatingPackageHowTo">
+Auto-DESTDIR is mentioned as an approach for creating packages
+in "How to create an RPM package" for Fedora</a>.
+See
+<a href="https://bugzilla.redhat.com/show_bug.cgi?id=518766">Fedora bug 518766</a> for more information.
+</ul>
+</p>
+<p>
+The older <a href="auto-destdir-1.0.tgz">Version 1.0 is also available</a>
+though for most people will want the current version.
+</p>
+
+
+<p>
+You can also view
+<a href="http://www.dwheeler.com">my home page</a>.
+</body>
+</html>
+
