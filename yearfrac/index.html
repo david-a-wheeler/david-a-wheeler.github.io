@@ -1,0 +1,86 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<title>Yearfrac and related functions page</title>
+<meta name="description" content="David A. Wheeler's Page for Yearfrac">
+
+</head>
+<body bgcolor="#FFFFFF">
+<center><h1><font color="#339900">Yearfrac and related functions</font></h1></center>
+<p>
+This page provides raw data for determining the <i>actual</i> spreadsheet
+functions' definitions.
+In particular:
+<ul>
+<li><a href="excel-ooxml-yearfrac.pdf">YEARFRAC Incompatibilities between Excel 2007 and OOXML (OXML), and the Definitions Actually Used by Excel 2007</a>
+<a href="excel-ooxml-yearfrac.odt">[OpenDocument version]</a>
+<li><a href="README">README</a> - basic info
+<li><a href="calc_yearfrac.py">calc_yearfrac.py</a> - program (in Python2) to calculate YEARFRAC values and compare with expected values.
+Thus, this has embedded in it the algorithms that are actually
+implemented by Excel 2007 for YEARFRAC.
+<p>
+To run, it requirs a file named yearfrac_data_basis.txt in the same directory, with the expected values in "version 2" format.
+To create such a file, generate the yearfrac_data_basis<i>N</i>.txt
+files as described below.
+I normally create a symbolic link to the right file, e.g.,
+<pre>
+  ln -s yearfrac_data_basis1.txt yearfrac_data_basis.txt
+</pre>
+You can also concatenate all those files to create
+a single file with the whole test suite (it will take a while to run).
+At the end of the run it will print the number of correct and incorrect
+results; during its run, it will print ERROR with every error.
+<li>
+yearfrac_data_basis0.txt through yearfrac_data_basis4.txt,
+YEARFRAC values from Excel 2007, for basis 0 through 4.
+Each basis value is in a separate file with 6.5 million test cases each,
+for a total of about 32.9 million test cases.
+They're BIG (about 1.2 gigabytes, or 180 megabytes zipped),
+so I don't post them here.
+Instead, you can regenerate them exactly from the files on this page:
+download
+<a href="do-converts">do-converts</a>,
+<a href="old2new.py">old2new.py</a>,
+<a href="csv2flat.py">csv2flat.py</a>,
+<a href="yearfrac_data.txt.gz">yearfrac_data.txt.gz</a>
+(the 2007 test data, which old2new.py converts),
+and the basis_<i>N</i>.zip files listed below
+into one directory, then run:
+<pre>
+  gunzip yearfrac_data.txt.gz
+  for b in 0 1 2 3 4; do unzip basis_$b.zip; done
+  ./do-converts
+</pre>
+<p>
+These are in "version 2" format; each line just has space-separated values for date1 (YYYY-MM-DD), date2 (YYYY-MM-DD), basis, and expected value.
+There are no line duplicates (though if the numbers appear
+different they duplicate, e.g., 0 vs. 0.00000000; this is harmless).
+Year 1900 is included; you probably want to ignore them.
+<!--
+<li><a href="yearfrac_data.txt">yearfrac_data.txt</a> - YEARFRAC values, Excel 2007, for basis 0 through 4. BIG, about 12.2 Megabytes (updated 2008-04-16 to add basis=0 values).  I hope to expand this test data set soon.
+-->
+<li>Spreadsheets showing specific test values being calculated:
+<a href="basis0.ods">basis0.ods</a>,
+<a href="basis1.ods">basis1.ods</a>.
+These were used to create calc_yearfrac.py.
+<li>
+<a href="csv2flat.py">csv2flat.py</a> - converts a 2x2 CSV matrix into the
+flat "version 2" format.
+Here are a bunch of CSV files that were used as input to this:
+<a href="basis_0.zip">basis_0.zip</a>
+<a href="basis_1.zip">basis_1.zip</a>
+<a href="basis_2.zip">basis_2.zip</a>
+<a href="basis_3.zip">basis_3.zip</a>
+<a href="basis_4.zip">basis_4.zip</a>
+<li>
+<a href="yearfrac_fractions_0.zip">yearfrac_fractions_0.zip</a> -
+a 2x2 CSV matrix of YEARFRAC values from Excel 2007 for basis 0,
+using dates with fractional days (times of day).
+</ul>
+<p>
+You can also view
+<a href="http://www.dwheeler.com">my home page</a>.
+</body>
+</html>
+

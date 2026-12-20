@@ -1,0 +1,31 @@
+#!/bin/sh
+
+# Convert first dataset
+./old2new.py > ,oldset
+
+for basis in 0 1 2 3 4
+do
+ echo "Now converting basis $basis"
+ echo "Converting 2x2 data"
+ # Convert new 2x2 matrix
+ ./csv2flat.py $basis < basis_$basis.csv > ,new$basis.txt
+
+ echo "Extracting old-format data"
+ # Extract from first dataset basis 0.
+ grep  "^....-..-.. ....-..-.. $basis" < ,oldset > ,oldset$basis
+ cat ,new$basis.txt ,oldset$basis > ,a
+
+ echo "Cleaning up."
+ # Clean up.
+ dos2unix ,a
+ sed 's/  *$//' ,a > ,b
+ sort -u ,b > ,c
+ mv ,c yearfrac_data_basis$basis.txt
+
+ echo "Checking for validity.  Here are the invalid records:"
+ egrep -v "^[1-2][0-9][0-9][0-9]-..-.. [1-2]...-..-.. $basis [0-9.]+$" yearfrac_data_basis$basis.txt
+ echo "Done with validity checking of basis $basis"
+done
+
+echo "Done.  Remember to erase ,* files and any other junk."
+echo "You may want to zip the results"
