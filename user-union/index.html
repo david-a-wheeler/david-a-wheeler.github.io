@@ -1,0 +1,211 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<title>User-union Home Page (union mounts without special privileges using LD_PRELOAD)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="User-union Home Page (union mounts without special privileges using LD_PRELOAD)">
+<meta name="keywords" content="Union mounts, union, privileges, automating DESTDIR, writing CD-ROMs, writing read-only media, read-only, branches, LD_PRELOAD, Auto-DESTDIR">
+</head>
+<body bgcolor="#FFFFFF">
+<center><h1><font color="#339900">User-union (using LD_PRELOAD)</font></h1></center>
+<p>
+This is the main web site for <i>User-union</i>, a set of
+programs for POSIX/Unix/Linux systems
+that lets you have &#8220;union mounts&#8221; without special privileges,
+released as open source software under the "MIT" license.
+<p>
+<h1>What is a user union?</h1>
+<p>
+In a union mount, changes in one directory (the &#8220;underlay&#8221;), including its
+contents, appear to happen normally &mdash;
+but any changes to files are actually performed
+in a separate parallel directory (the &#8220;overlay&#8221;) instead.
+Since contents in the overlay take precedence over the contents
+in the underlay, once a file is &#8220;written&#8221; in the underlay, reading it
+back later from the underlay shows the &#8220;new&#8221; contents.
+<p>
+Union mounts can be used for a variety of tasks.
+For example, they can be used to make read-only media appear to be read-write;
+the underlay is the read-only media, and the overlay is some other directory
+that can be modified.
+Union mounts can also redirect software installation processes
+so that files that appear to be written in one place
+are instead written elsewhere &mdash; this lets you
+automate DESTDIR.
+<p>
+Unlike many union mount systems, user-union can be used by users without
+any special privileges.
+In fact, if you <i>do</i> have root privileges, I suggest that you
+use another union mount system instead of user-union.
+User-union will <i>work</i> for root, but it
+uses LD_PRELOAD to implement union mounts.
+This implementation technique has many inherent limitations;
+root users can typically use other techniques that don&#8217;t have
+those limitations.
+But if you need a way to do union mounts without privileges,
+user-union may be the tool you are looking for.
+<p>
+If you have root privileges on Linux, you might want to consider
+FUSE-based approaches and kernel-implemented union mounts.
+Implementations of such things include unionfs and aufs.
+As of June 2011 the Linux kernel doesn't have a built-in approach for
+user mounts, but there's been a lot of work to implement them, and
+I expect that sooner or later it will have one built in.
+<p>
+The <a href="user-union.pdf">manual page for user-union</a>
+gives the basics.
+You might also want to read the
+<a href="run-redir-union.pdf">manual page for run-redir-union</a>
+(another program in the package).
+
+<p>
+<h1>Alternatives</h1>
+<p>
+If you&#8217;re just trying to automate DESTDIR, an alternative is
+the
+<a href="http://www.dwheeler.com/auto-destdir">Auto-DESTDIR</a> package.
+Auto-DESTDIR is more mature software, but it can&#8217;t do many of the
+things that user-union can do.
+
+<p>
+<h1>Current status</h1>
+<p>
+User-union is currently <i>early-adopter</i> software,
+and is <b>not</b> yet intended for production use. 
+But it works in a lot of cases, far better than some so-callled
+&#8220;finished&#8221; programs.
+Help in finishing it would be appreciated.
+<p>
+For what it does, it works well.
+It currently intercepts many calls, such as open() and fopen(), and
+implements them well-enough that for some uses it's already great.
+<p>
+The problem is that some important functionality has not yet been implemented.
+The biggest current limitation
+is that the opendir() and readdir() has not been done,
+so whenever you list the contents of a union&#8217;ed
+directory it won&#8217;t be quite right if files have been created or removed.
+(If you just try to open a file, the right thing will happen.)
+<p>
+It&#8217;s only been tested for Linux; it should work as-is on *BSDs,
+but help testing this (and fixing any problems) would be appreciated.
+I&#8217;ve done some work to make it ready for Apple Mac OS X, but
+I doubt it&#8217;ll work without a little help; patches welcome.
+It's known to not work yet on Cygnus (Cygnus does support LD_PRELOAD,
+so this is just a matter of fixing the code to work on Cygnus).
+
+<p>
+<h1>Downloading and getting involved</h1>
+<p>
+User-union is released as open source software (OSS) under the MIT license.
+<a href="https://sourceforge.net/projects/user-union/">
+User-union is hosted on SourceForge.net</a>.
+You can get the latest release version or the latest development version,
+report issues, submit patches,
+discuss it, and so on.
+Please post pull requests as issues, so they'll be tracked.
+You can also
+<a href="https://sourceforge.net/projects/user-union/files/user-union-0.14.tar.gz/download">download
+the source code for the latest release version of user-union</a>
+(version 0.14).
+<p>
+<a href="https://sourceforge.net/p/user-union/code/">
+The code is posted on SourceForge using git</a>, so if you want access
+to the development version, the usual commands work.
+<p>
+You can get a read-only copy using:
+<pre>
+ git clone https://git.code.sf.net/p/user-union/code user-union
+</pre>
+
+<p>
+If you have the right privileges, you can pull a read-write copy, edit,
+and push back using:
+<pre>
+  git clone ssh://USERNAME@git.code.sf.net/p/user-union/code user-union
+  cd user-union
+  # Edit away
+  git commit -a -m 'YOUR COMMIT MESSAGE'
+  git push
+</pre>
+
+
+<h1>Comments on repositories</h1>
+<p>
+There are
+<a href="http://en.wikipedia.org/wiki/Comparison_of_open_source_software_hosting_facilities">lots of good hosting services for OSS</a> available.
+I wanted support for git (that knocks out some),
+a FLOSS implementation of the hosting service
+(that knocks out github),
+and bug-tracking support (at the time, that knocked out Gitorious).
+Fedora hosting is nice, but
+it throws out less inactive projects (eek);
+it also has the undeserved reputation of being
+Fedora-specific and I expect it&#8217;ll take me
+a while to sign the legal forms.
+Sourceforge met all my criteria:
+git support, an OSS implementation
+(<a href="https://sourceforge.net/p/allura/home/">Allura</a>,
+released under the Apache 2.0 License in February 2011), and
+bug-tracking.
+Indeed, it has a lot of features that can be enabled or not
+per-project.
+I&#8217;m also familiar with SourceForge; it&#8217;s one of the most widely-used
+hosting services on the planet.
+No hosting services is perfect;
+it&#8217;s possible I will change this in the future.
+Gitorious in particular looks promising.
+
+
+<h1>Implementation approach</h1>
+
+<p>
+User-union is implemented using the LD_PRELOAD mechanism.
+
+<p>
+Anything based on the LD_PRELOAD mechanism
+*always* has serious weaknesses, e.g., it can't
+redirect setuid root programs, and there will always be calls that it
+doesn't redirect.  Also, the GNU C library normally make it
+impossible to redirect "internal" calls inside the GNU C library,
+making the "union mount" abstraction especially leaky.
+You can recompile the GNU C library to enable redirection (using
+"--disable-hidden-plt" option), but for most users, recompiling their
+C library is not a practical solution.
+Even if you had "--disable-hidden-plt", this kind of tool will always be
+a leaky abstraction. At best it's a set of heuristics that try
+to "usually work".  There will always be cases where a request
+to access something will end up being set to the underlay (or rarely,
+the overlay) when it should have been redirected, typically leading to
+failure to create or read the right file.
+
+
+<!--
+Linus Torvalds says (in https://lwn.net/Articles/447658/):
+Umm.
+
+"userspace filesystem"?
+
+The problem is right there. Always has been. People who think that
+userspace filesystems are realistic for anything but toys are just
+misguided.
+
+fuse works fine if the thing being exported is some random low-use
+interface to a fundamentally slow device. But for something like your
+root filesystem? Nope. Not going to happen.
+
+So Andrew, I think that arguing that something _can_ be done with
+fuse, and thus _should_ be done with fuse is just ridiculous. That's
+like saying you should do a microkernel - it may sound nice on paper,
+but it's a damn stupid idea for people who care more about some idea
+than they care about reality.
+-->
+
+
+<p>
+You can also view
+<a href="http://www.dwheeler.com">my home page</a>.
+</body>
+</html>
+
