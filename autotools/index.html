@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<!-- Force IE to do things correctly, so that video will actually display: -->
+<meta http-equiv="X-UA-Compatible" content="IE=edge" >
+<title>Introduction to the Autotools (autoconf, automake, and libtool) - Home Page</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="David A. Wheeler's Page for Autotools">
+<meta name="keywords" content="autotools, autoconf, automake, libtool, introduction, introduction to the autotools, GNU build system, autoconfiscation, autoreconf, Wheeler, non-recursive, m4, GNU, GPL, m4sh, DESTDIR, make, make install, tutorial, autotools tutorial">
+<link rel="stylesheet" type="text/css" href="../essays/paper.css">
+</head>
+
+<body bgcolor="#FFFFFF">
+<center><h1 class="title"><font color="#339900">Introduction to the Autotools (autoconf, automake, and libtool)</font></h1></center>
+<p>
+This page has information on the &#8220;autotools&#8221;, a set of tools
+for software developers that include at least autoconf, automake, and libtool.
+The autotools make it easier to distribute source code that (1) portably
+and automatically builds, (2)
+<a href="http://www.dwheeler.com/essays/releasing-floss-software.html">follows
+common build conventions (such as DESTDIR)</a>, and (3)
+provides automated dependency generation if you&#8217;re using C or C++.
+They&#8217;re primarily intended for Unix-like systems, but
+they can be used to build programs for Microsoft Windows
+(this requires some additional facilities, e.g., MSYS, Cygwin, or
+cross-compilation libraries).
+The autotools are <i>not</i> the only way to create source code releases
+that are easily built and packaged.
+But they&#8217;re one of the most widely-used, especially
+for programs that use C or C++ (though they&#8217;re not limited to that).
+<p>
+Years ago, the autotools were hard for developers to use and they
+had lousy documentation.
+The autotools <i>have</i> significantly improved over the years,
+and better documentation is available too.
+Unfortunately, there&#8217;s a lot of really obsolete documentation,
+and a lot of obsolete complaints about autotools, and it&#8217;s
+a little hard to get started.
+I hope this page will help you get started quickly.
+
+<p>
+<h1>My video tutorial: Introduction to the Autotools</h1>
+<p>
+You can view it on YouTube:
+<ul>
+<li><a href="http://youtu.be/4q_inV9M_us">Introduction to the autotools, part 1</a>,
+<li><a href="http://youtu.be/tku2h_fPxhc">Introduction to the autotools, part 2</a>, and
+<li><a href="http://youtu.be/e-uYBb554LU">Introduction to the autotools, part 3</a>.
+</ul>
+
+<p>
+The music in the video is from
+<a href="http://music.paniq.cc/album/beyond-good-and-evil">&#8220;Discordian Nights&#8221;
+from paniq&#8217;s <i>Beyond Good and Evil</i></a>
+(I&#8217;m not a follower of Nietzsche or discordianism, but good music
+is good music).
+I used clips from its
+<a href="discordian-front.ogg">front</a> and
+<a href="discordian-tail.ogg">tail</a>.
+This song is also licensed under the CC-BY-SA 3.0 license.
+<p>
+I&#8217;ve also posted some related files.
+The slides are available as the
+<a href="introduction-autotools.pdf">PDF of &#8220;Introduction to Autotools (autoconf, automake, and libtool)&#8221;</a>
+[<a href="introduction-autotools.odp">Open Document Format</a>].
+The shell script <a href="doit">doit</a> executes the tutorial;
+I use the script to automatically do every step, to make sure I don&#8217;t
+forget some step.
+The files
+<a href="better-configure.ac">better-configure.ac</a> and
+<a href="template-configure.ac">template-configure.ac</a> contain
+versions of the &#8220;configure.ac&#8221; discussed in the tutorial.
+<p>
+My tutorial focuses on using the tools together.
+You do not have to use them that way (e.g., you could use just autoconf),
+but I think it is much easier to use and explain them together.
+<p>
+<h1>How the video was created</h1>
+<p>
+The entire video was created using only free/libre / open source software
+(FLOSS) tools and patent-free formats.
+I count royalty-free patent use as patent free.
+<p>
+The presentation itself was created using OpenOffice.org and LibreOffice.
+I recorded the video and audio commentary
+using gtk-recordmydesktop (set to 30 frames per second to create
+smoother animations).
+That tool lets me easily pause and stop, and creates a simple .ogv
+audiovisual file (this is Ogg Theora for video, and Ogg Vorbis for audio, in
+an Ogg container; all are patent free).
+The normal pulseaudio tool let me select my recording
+input (so I could switch inputs between the microphone and the music).
+I ran GNOME 3 on Fedora, using the GNOME terminal
+(using a &#8220;big&#8221; profile I created, so that even when reduced in size,
+people could still read it).
+I downloaded the music in the lossless, and patent-free,
+FLAC audio format.
+<!--
+Note: When I set gtk-recordmydesktop to record "on the fly" it sure
+sped up my time, but the results were corrupted - they didn't work on
+VLC or Youtube (though totem and Windows Media Player were fine).
+
+ffmpeg - (press "q" to quit recording)
+
+http://ubuntuforums.org/showthread.php?t=1392026
+LINE=`xrandr -q | grep Screen`
+echo LINE = ${LINE}
+WIDTH=`echo ${LINE} | awk '{ print $8 }'`
+echo WIDTH = ${WIDTH}
+HEIGHT=`echo ${LINE} | awk '{ print $10 }' | awk -F"," '{ print $1 }'`
+echo HEIGHT = ${HEIGHT}
+# or:  xdpyinfo  | grep 'dimensions:'
+#   dimensions: 800x600 pixels (283x212 millimeters)
+#http://www.cyberciti.biz/faq/how-do-i-find-out-screen-resolution-of-my-linux-desktop/
+
+
+
+MY RESULT:
+# Capture from pulseaudio, to lossless pcm:
+# SIZE=`xdpyinfo | grep 'dimensions:' | sed -e 's/^.*dimensions: *//' -e 's/ pixels .*//'`
+
+DISPLAY=0:0
+SIZE=`xdpyinfo | grep 'dimensions:' |awk '{print $2}'`
+ffmpeg -y -f alsa -ac 2 -ar 48000 -i pulse -f x11grab -r 30 -s $SIZE -i :0.0+nomouse -acodec pcm_s16le -vcodec libx264 -preset lossless_ultrafast -crf 0 -threads 0 output.mkv 
+
+# ALT:
+# ffmpeg -y -f alsa -ac 2 -i pulse -f x11grab -r 30 -s `xdpyinfo | grep 'dimensions:'|awk '{print $2}'` -i :0.0 -acodec pcm_s16le output.wav -an -vcodec libx264 -vpre lossless_ultrafast -threads 0 output.mp4
+
+# ORIGINAL:
+ffmpeg -f alsa -ac 2 -i pulse -f x11grab -r 30 -s 1024x768 -i :0.0+nomouse -acodec pcm_s16le -vcodec libx264 -preset ultrafast -crf 0 -threads 0 output.mkv 
+
+
+# Creating webm, 2-pass
+ffmpeg -i output.mkv -an -vcodec libvpx -b 1000k -pass 1 our-final-product.webm
+ffmpeg -i output.mkv -acodec libvorbis -ab 128k -ac 2 -vcodec libvpx -b 1000k -threads 2 -pass 2 our-final-product.webm
+
+# Creating mp4
+ffmpeg -i output.mkv -acodec libfaac -ab 128k -ac 2 -vcodec libx264 -preset slow -crf 22 -threads 0 our-final-product.mp4
+
+# Creating avi
+ffmpeg -i output.mkv -acodec libmp3lame -ab 128k -ac 2 -vcodec libxvid -qscale 8 -me_method full -mbd rd -flags +gmc+qpel+mv4 -trellis 1 -threads 0 our-final-product.avi
+
+
+# http://www.commandlinefu.com/commands/view/148/capture-video-of-a-linux-desktop
+ffmpeg -y -f alsa -ac 2 -i pulse -f x11grab -r 30 -s `xdpyinfo | grep 'dimensions:'|awk '{print $2}'` -i :0.0 -acodec pcm_s16le output.wav -an -vcodec libx264 -vpre lossless_ultrafast -threads 0 output.mp4
+
+# http://turanct.wordpress.com/2010/04/22/use-ffmpeg-to-capture-your-screen-on-ubuntu/
+ffmpeg -f alsa -ac 2 -i hw:0,0 -f x11grab -r 25 -s 1366×768 -i :0.0 -vcodec mpeg2video -sameq test.mpg
+
+
+gtk-recordmydesktop options:
+Try first:
+Audio sample 48000, and device plughw:0,0
+1-encode on fly
+2-zero compression
+3-quick subsampling
+4- full shot at every frame
+Performance\Frame per Second = (smaller.  Maybe down to 10?)
+Then back off audio and video quality if needed.
+
+Below are suggestions.
+
+http://ubuntuforums.org/showthread.php?t=1442325
+In recordMyDesktop, I set my audio and video quality to 50%. (Don't think that has anything to do with it, but it didn't hurt either).
+    recordMyDesktop - "Advanced" button
+        "Sound tab", Device: plughw:0,0 (was "DEFAULT")
+        "Performance" tab, checked "Full shots at every frame"
+
+
+http://www.youtube.com/watch?v=LsisVZ9Y9Q8
+- video explaining things
+"How to do a Screencast in Linux" - using gtk-recordmydesktop
+
+Suggestion:
+on the Advanced Menu change the following Setting
+Performance\Frame per Second = 10
+enable the following option:
+1-encode on fly
+2-zero compression
+3-quick subsampling
+4- full shot at every frame
+
+"Kazam" - Nixie likes.  Chore to install?
+
+ffmpeg’s -x11grab
+
+-->
+<p>
+I also processed these initial materials using FLOSS tools and patent-free
+formats.
+I used audacity to take the music file (in FLAC) and create the music samples,
+including the fade-in and fade-out, and had it generate
+the patent-free Ogg Vorbis audio format.
+I used ffmpeg to convert the .ogv audiovisual files to the webm format,
+which seems to be more widely viewable.
+I also used ffmpeg to create a front &#8220;poster&#8221; image for my website in
+jpg format (again, this is patent free).
+I used mkvmerge to combine the webm pieces into the final work, and
+mkvpropedit to set the title of that work.
+<p>
+I used a Plantronics Audio 655 headset with microphone;
+these are more expensive, but they produce better quality results than many.
+I got the headset tip from Randal Schwartz when
+I did an interview with him (#160) on
+<a href="http://twit.tv/show/floss-weekly">FLOSS weekly</a>.
+I turned up the microphone volume; I find that many online tutorials&#8217;
+voices are almost inaudible, and I wanted this to be something
+people can actually hear.
+The increased volume means that the results are a little breath-y,
+but I thought that is a reasonable trade-off; I think it
+is more important to be clearly understood.
+<p>
+Of course, I used the autotools themselves; other tools used included
+the bash shell, GNU make, and the gcc C compiler.
+I used the git software configuration management (SCM) program
+(aka version control program); you do not have to use git, but I thought
+it was important to show how autotools can be used together with a common
+SCM, and git is very common.
+<p>
+I use the HTML5 &lt;video&gt; tag with webm format (webm is not
+encumbered with royalty-bearing patents).
+I intentionally did not include proprietary formats (like Flash)
+or patent-encumbered formats (like H.264).
+I tested this with Firefox (both Linux and Windows),
+Chrome, and Internet Explorer 9, and did have to do a few tweaks to
+make sure it worked in all of them.
+Firefox requires that the MIME types be correctly reported, which I
+think is silly but understandable; in any case, a simple
+&#8220;.htaccess&#8221; file
+containing &#8220;AddType video/webm .webm&#8221; solved that problem.
+Internet Explorer 9 (IE 9) was trickier; even after the webm code is installed,
+it did not always work. I had to add a special head entry
+for IE 9 to use its standards-compliant rendering, by using:<br>
+&lt;meta http-equiv=&#34;X-UA-Compatible&#34; content=&#34;IE=edge&#34;&nbsp;&gt;.
+
+<p>
+<h1>Other autotools tutorials and references</h1>
+<p>
+
+<p>
+For more tutorials on how to use the autotools, see:
+<ul>
+<li><a href="http://www.jezuk.co.uk/cgi-bin/view/articles">Adventures
+in Autoconfiscation</a> is a relatively short but helpful introduction.
+<li>The openismus documents
+<a href="http://www.openismus.com/documents/linux/automake/automake">Using Automake and Autoconf with C++</a>,
+<a href="http://www.openismus.com/documents/linux/building_libraries/building_libraries">Building C/C++ libraries with Automake and Autoconf</a>,
+and
+<a href="http://www.openismus.com/documents/linux/using_libraries/using_libraries">Using C/C++ libraries with Automake and Autoconf</a>
+are extremely brief introductions
+that give the essentials for a few common cases.
+<li><a href="http://www.freesoftwaremagazine.com/books/autotools_a_guide_to_autoconf_automake_libtool">
+&#8220;Autotools: a practitioner&#8217;s guide to Autoconf, Automake and Libtool&#8221;
+by John Calcote (Free Software Magazine, 2008)</a>
+is an excellent, free, and fairly complete tutorial that delves in.
+If you&#8217;re serious, you should probably buy the updated book
+<a href="http://shop.oreilly.com/product/9781593272067.do">
+&#8220;Autotools: a practitioner&#8217;s guide to Autoconf, Automake and Libtool&#8221;
+by John Calcote published by No Starch Press in 2010</a>.
+<li>
+<a href="http://www.flameeyes.eu/autotools-mythbuster/">Autotools mythbuster</a>
+is another tutorial. This has useful information, but
+I find that it jumps into explaining details first
+without explaining the bigger picture.
+Still, you might like it.
+<li>
+<a href="http://www.lrde.epita.fr/~adl/autotools.html">Autotools tutorial</a>
+is a large deck of slides that explain autotools; if you prefer presentation
+format, this might help.
+It includes an animation of m4 quoting, a topic that confuses the unwary.
+<li>
+<a href="http://draketo.de/light/english/free-software/makefile-to-autotools">
+Going from a simple Makefile to Autotools (Arne Babenhauserheide)</a>
+</ul>
+
+<p>
+The GNU manuals are relatively up-to-date
+and they are reasonably good reference materials.
+Each documents separate pieces of the autotools:
+<a href="http://www.gnu.org/software/autoconf/">autoconf</a>,
+<a href="http://www.gnu.org/software/automake/">automake</a>,
+and
+<a href="http://www.gnu.org/software/libtool/">libtool</a>.
+However, they don&#8217;t make good tutorials by themselves.
+In particular, each manual focuses primarily on just that one tool
+instead of describing how to use the tools together.
+They&#8217;ve improved that some over the years, in particular, the
+autoconf manual does try to give the bigger picture,
+but I think they&#8217;re still not the
+best place to start to learn how to <i>use</i> them.
+
+<p>
+<b>Do not start</b> with the book or website
+<a href="http://sourceware.org/autobook/"><i>&#8220;GNU Autoconf, Automake and Libtool&#8221;</i> by Gary Vaughan et al., published originally by New Rider in 2000</a>.
+This book, often called the &#8220;Goat book&#8221;, was a really good and useful book in 2000.
+There&#8217;s an online version that has had some tweaks through 2006.
+However, the autotools has changed substantially since then;
+this material is interesting historically, and might be useful to you
+once you more thoroughly understand autotools, but it is a terrible place to
+start learning today.
+For example, they spend a lot of time on how to invoke each tool in turn
+(instead of just using today&#8217;s &#8220;autoreconf&#8221; which does all that).
+Start with other material <i>first</i>.
+
+<p>
+The blog post
+<a href="http://amjith.blogspot.com/2009/04/autoconf-and-automake-tutorial.html">Autoconf and Automake Tutorial</a>
+tries to be a simple tutorial, but it doesn&#8217;t emphasize the
+&#8220;right way&#8221; to do things.
+For example, instead of using autoreconf, it goes through a long dance
+of the various specific tools.
+It also does echo...exit instead of the simpler AC_MSG_ERROR.
+On the other hand, it emphasizes AC_CHECK_LIB, which is useful but
+I omitted in my tutorial (I emphasized pkg-config, which is easier to
+use but not all libraries support it).
+
+<p>
+When you are first learning how to use the autotools,
+avoid anything written about the autotools before around 2006.
+Things are just too different today, and you will waste a lot of time.
+You can tell that autotools information is obsolete if it
+talks about creating &#8220;configure.in&#8221; (the modern conventional name is
+&#8220;configure.ac&#8221;), fails to emphasize using autoreconf and
+&#8220;autoreconf&nbsp;-i&#8221;
+(and instead talks a lot about invoking by hand various tools, such as
+aclocal or autoheader),
+or fails to talk about creating an &#8220;m4&#8221; subdirectory
+(and instead talks about creating an aclocal.m4 file).
+
+
+<p>
+<h1>Autotools tips</h1>
+<p>
+Here are a few tips when using the autotools, most of which is
+also covered in my video tutorial:
+<a href="#configure-template">a template for configure.ac</a>,
+<a href="#style">a style guide for m4</a>,
+<a href="#non-recursive-make">using non-recursive make</a>,
+and
+<a href="#m4-subdirectory">creating an m4 subdirectory</a>.
+
+<p>
+<h2><a name="configure-template">Template for configure.ac</a></h2>
+<p>
+
+The file
+<a href="configure-template.ac.txt">configure-template.ac.txt</a>
+is a simple template showing some suggested settings to put in
+your &#8220;configure.ac&#8221; file.
+It includes comments explaining why you should use it.
+
+<p>
+<h2><a name="style">Style guide for configure.ac</a></h2>
+<p>
+
+<p>
+The autotools (particularly autoconf)
+are based on the &#8220;m4&#8221; macro processor, which does
+create some gotchas.
+Some people do hate the implications of the way the autotools use m4.
+There are definitely cons to the way the autotools work.
+However, a few simple conventions can avoid a lot of problems that people
+complain about in practice:
+<ol>
+<li><i>Bracket all macro parameters with [...] (you don&#8217;t need to bracket integers)</i>.
+The square brackets are needed in surprising places;
+it&#8217;s best to always use them (they&#8217;re not
+necessary for integers).
+If you always quote, then you won&#8217;t forget to quote when you have to.
+This is true even if the parameters themselves invoke macros.
+The reason for this rule is that
+figuring out when you have to is trickier than it might appear.
+Even if you&#8217;re an m4 guru, your future co-developers may not be.
+I think it&#8217;s better to follow a simple, easily-understood convention that
+eliminates many tricky problems.
+
+<li><i>Whitespace matters</i>.
+Whitespace before a macro parameter is okay (it&#8217;s ignored outside []),
+but do not put whitespace before the macro invocation&#8217;s
+&#8220;(&#8220; nor after macro parameters
+(before &#8220;,&#8221; or &#8220;)&#8221;).
+Anything that goes through m4
+is <i>much</i> more sensitive to whitespace than most other languages,
+and this includes &#8220;configure.ac&#8221; (a primary input to the autotools).
+The m4 macro processor implements macro calls using the form
+<tt>NAME(PARAM1,&nbsp;PARAM2,&nbsp;...)</tt>
+which look (and act) a lot like function calls.
+Just like many other languages, whitespace just before parameters
+is ignored in m4.
+<i>However</i>, whitespace is <i>not</i> ignored
+before the opening and closing parentheses of a macro call,
+nor are they ignored before the commas that separate parameters.
+Thus, you should almost never have whitespace there when using m4.
+In particular, if you put whitespace
+before an opening parentheses, the macro expansion will silently fail!
+
+<li><i>Use AS_IF &amp; AS_CASE, not if...fi &amp; case...esac.</i>
+These tell autoconf what&#8217;s conditional.
+<li><i>To pass a literal parameter (including something with [...]), surround it with another [...] pair.</i>
+These need not be adjacent to outer [...], but it&#8217;s usually best to do so.
+E.G., 
+AC_MSG_ERROR([[These are [square brackets]!!]])
+AC_LANG_SOURCE([[int main() { return 0; }]])
+<li><i>Prefer &#8220;test&#8221;, not [...], for conditions.</i>
+This avoids needing those extra [...].
+<li>(Not mentioned in the video) Consider using the
+<a href="http://www.gnu.org/software/gnulib/">GNUlib "manywarnings"
+module</a> to maximally enable gcc warning flags.
+Doing this early in development will detect a lot of problems, and once
+you know about a warning, you'll avoid doing it in the future.
+You can try to enable these later, but that creates a lot of extra work;
+it's best to maximally enable warnings <i>early</i> in development.
+</ol>
+
+<p>
+Thus, a typical &#8220;configure.ac&#8221; file for the autotools
+might have lines that look like this
+(note the absence of whitespace before the parentheses and commas, and
+the square brackets around parameter constants):
+<pre>
+  AC_INIT([myprogram], [1.01], [myname@test.com])
+</pre>
+<p>
+This example tells autoconf that we are configuring program <tt>myprogram</tt>
+version 1.01, and that bug reports should go to myname@test.com.
+
+
+<p>
+<h2><a name="non-recursive-make">Non-recursive make in the autotools&#8217; automake</a></h2>
+<p>
+When programs get big, it&#8217;s convenient to divide the source files
+into directories and subdirectories.
+Historically, people would create a makefile in each directory that
+would build the files in that directory, and
+have makefiles recursively call down to other makefiles.
+This approach is called a &#8220;recursive make&#8221;;
+it&#8217;s the obvious way to scale up.
+The autotools do support recursive make, if you want to do it this
+historical way.
+
+<p>
+However, the lucid
+<a href="https://web.archive.org/web/20200209034547/http://aegis.sourceforge.net/auug97.pdf">&#8220;Recursive Make Considered Harmful&#8221; by Peter Miller</a>
+shows that the traditional &#8220;recursive make&#8221;
+is actually a bad approach.
+Recursive make tends to produce wrong results, is slower, and is
+hard to maintain.
+It is far better to execute a single make process instead of many
+separate ones.
+This one process can read a single makefile or multiple makefiles.
+
+<p>
+Automake supports non-recursive make (in addition to recursive make).
+For non-recursive make, just use this in the configure.ac file:
+<pre>
+ AM_INIT_AUTOMAKE([subdir-objects])
+</pre>
+and include this in Makefile.am:
+<pre>
+ ACLOCAL_AMFLAGS = -I m4 --install
+</pre>
+<!--
+<p>
+In some cases, you might want use the &#8220;nobase_&#8221; modifier prefix
+for some of the Makefile.am entries
+(e.g., if you&#8217;re installing header files).
+This modifier causes automake to recreate the subdirectory structure
+of your source files when installing those targets.
+-->
+<p>
+From then on, refer to source filenames using their full relative name
+starting from the top directory (aka $(srcdir))... in other words,
+your filenames will typically have slashes in them.
+You can still split makefiles into smaller files, but I find that
+a single long makefile is easier to maintain;
+just organize it into sections, like you would a book.
+The <a href="http://www.flameeyes.eu/autotools-mythbuster/automake/nonrecursive.html">Automake Mythbuster explains the basics</a>.
+<a href="http://www.mega-nerd.com/erikd/Blog/CodeHacking/nonrecursive_automake.html">Erik de Castro Lopo also reports that non-recursive makes work well with automake</a>.
+
+<h2><a name="m4-subdirectory">Creating an m4 subdirectory</a></h2>
+<p>
+The modern autotools convention is that you should
+use an &#8220;m4&#8221; subdirectory for internal &#8220;m4&#8221; files,
+instead of the default aclocal.m4.
+In theory, this easy to do:
+<ol>
+<li>First, run:
+<pre>
+ rm aclocal.m4
+ mkdir m4
+</pre>
+<li>Add to configure.ac:
+<pre>
+ AC_CONFIG_MACRO_DIR([m4])
+</pre>
+<li>Add to Makefile.am:
+<pre>
+ ACLOCAL_AMFLAGS = -I m4 --install
+</pre>
+</ol>
+<p>
+But this won&#8217;t always work as-is.
+Due to a bug in the autotools (which I expect will
+be fixed in the next release of automake), an
+&#8220;autoreconf -i&#8221; will fail in many cases.
+Also, some SCMs (such as git) won&#8217;t store empty directories, so
+a created directory will not &#8220;stick around&#8221;.
+<p>
+The solution is to do the actions above, but then work around this with:
+<ol>
+<li>Create a dummy file in the m4 directory:
+<pre>
+ touch m4/NOTES
+</pre>
+<li>Put that dummy file under version control.  For example, if you&#8217;re
+using git, do:
+<pre>
+  git add m4/NOTES
+</pre>
+<li>Add to Makefile.am (to force redistribution):
+<pre>
+ EXTRA_DIST = m4/NOTES
+</pre>
+<li>Now you can regenerate all needed files:
+<pre>
+ autoreconf -i
+</pre>
+</ol>
+
+<p>
+Note that
+<a href="https://lists.gnu.org/archive/html/autoconf/2013-08/msg00013.html">
+AC_CONFIG_MACRO_DIR</a> did not actually do anything in older versions.
+
+<!--
+m4 directory creation should be fixed in next release.
+
+	Message: "[PATCH] aclocal: create local directory where to install m4 files "  	[View full headers] [View source] [View print format] 	 
+  	Time: 	Thu, 15 Mar 2012 20:57:22 +0100   	 
+  	From: 	Stefano Lattarini <stefano.lattarini@gmail.com> [Add to Address Book] 	  [Whitelist sender] [Block sender] [Block domain] 	 
+  	To: 	automake-patches@gnu.org  	 
+  	CC: 	dwheeler@dwheeler.com, jjardon@gnome.org, 10816@debbugs.gnu.org, 8168@debbugs.gnu.org  	 
+  	Subject: 	[PATCH] aclocal: create local directory where to install m4 files   	 
+  	Fixes automake bug#8168 and bug#10816.
+
+A call like "aclocal -I m4 -\-install" used to fail if the 'm4'
+directory wasn't pre-existing. This could be particularly
+annoying when running in a checked-out version from a VCS like
+git, which doesn't allow empty directories to be tracked.
+
+* aclocal.in (File::Path): New import.
+(scan_m4_dirs): Don't die if the first directory of type FT_USER
+doesn't exist and the '-\-install' option was given; that directory
+will be created later in ...
+(install_file): ... here. Change signature: now it takes as second
+argument the destination directory rather than the destination file.
+Crate the destination directory if it doesn't already exist. In
+verbose mode, tell what is being copied where.
+(write_aclocal): Update.
+* NEWS, THANKS: Update.
+* tests/aclocal-install-fail.test: New test.
+* tests/aclocal-install-mkdir.test: Likewise.
+* tests/aclocal-no-install-no-mkdir.test: Likewise.
+* tests/aclocal-verbose-install.test: Likewise.
+* tests/list-of-tests.mk: Add them.
+
+Signed-off-by: Stefano Lattarini <stefano.lattarini@gmail.com>
+-\-\-
+
+I will push this in a couple of days if there is no objection.
+Thanks to David and Javier, and sorry for the awful delay.
+
+Regards,
+Stefano
+
+-->
+
+<h2>pkgconfig</h1>
+<p>
+"pkgconfig" is great for libraries.
+If you create .pc file(s) for your library, you should probably use
+<a href="http://www.gnu.org/software/autoconf-archive/ax_create_pkg.config_info.html#ax_create_pkgconfig_info">AX_CREATE_PKGCONFIG_INFO</a>.
+Some people use AC_CONFIG_FILES to generate the .pc files;
+this is easy, but the problem is that it will generate .pc files at the
+wrong time - it generates them during configuration, not during build (make).
+If someone changes the prefix or libdir during make (which they're
+allowed to do), then the .pc files will be wrong.
+
+<p>
+<h1>Are the autotools perfect?</h1>
+<p>
+The autotools are not perfect.
+There are other good tools that have some similarities, and depending
+on what you&#8217;re doing, they might be better
+(examples of other build systems
+include Cmake, scons, rake, Apache Ant, and Apache Maven).
+Note, however, that the autotools don't just <i>build</i> software, they
+detect various features to make it much easier to build software that
+ports to a wide variety of systems.
+Sure, you should use standard interfaces, but sometimes there's no
+standard interface or the interface has serious bugs/limitations.
+If you have that problem, the autotools can help.
+Many other tools presume that there's no portability issue, or that
+source code recipients will manually figure out how to get your software
+to compile.
+<p>
+<a href="http://rwmj.wordpress.com/2009/03/31/using-autoconf-for-ocaml-projects/">Richard WM Jones</a> has a helpful summary of the complicated view
+many developers have of the autotools:
+&#8220;I&#8217;m not going to pretend that autoconf is good. But for the Fedora cross-compiler project I had to cross-compile about a hundred packages using all sorts of different build systems, and autoconf/automake-based ones were by far the most reliable. Autoconf isn&#8217;t good, but it&#8217;s much better than the alternatives once you start needing to compile on many different platforms, cross compile, or integrate with Linux distro packaging systems.&#8221;
+<p>
+Still, the autotools are better than they used to be.
+<p>
+Some problems in learning to use the autotools
+stem from the basic issue that
+autoconf is built on the m4 pre-processor, which is a tool
+not widely used otherwise.
+That is definitely an issue, and it&#8217;s too baked into autoconf to change.
+The good news is that simple style conventions (e.g., with brackets and
+whitespace) can make it easier to use.
+<p>
+Using autotools used to involve repeatedly working around
+their limitations and bugs.
+There are still some annoying bugs and limitations that make them harder
+to use than necessary (e.g., the autoreconf in autoconf version 2.68
+fails to create an &#8220;m4&#8221; directory,
+leading to the work-around above).
+But it is far better than the mess it used to be.
+A look at the circa-2000 Goat book shows how far things have come;
+that book spends endless pages describing how to work around autotools
+bugs or limitations of the time
+(just look at the number of references to a &#8220;future release&#8221;,
+&#8220;future version&#8221;, and so on).
+A lot of that has been fixed; the process was painful, but the result is
+a more consistent tool than the past.
+<p>
+Some of the autotools issues <i>are</i> fundamental to their goals.
+Their goal is to make it easy to build a system, using the native tools,
+and there are variations in the native tools.
+In the longer term, forcing native tools to get fixed (so that people
+don&#8217;t have to work around their bugs)
+and getting their functionality updated
+(so that people don&#8217;t have to work around their limitations)
+would help best in the long term.
+<p>
+My goal in explaining the autotools is that I want useful packages
+to be released by their developers in a format that&#8217;s easy to install.
+This doesn&#8217;t apply to client users downloading Javascript (for example),
+but even for Javascript, you need to install software on the
+server so that it&#8217;s easily managed.
+For example, I really want packages to support DESTDIR, since that greatly
+simplifies package management.
+If understanding the autotools helps in that goal, then that&#8217;s
+a good thing.
+<p>
+In particular, the autotools implements a large set of very useful
+conventions for end-users (e.g., DESTDIR, cross-compilation, lots of
+standard options), it can directly use basic tools of the underlying system
+(instead of replacing them), and it can handle a remarkable variety
+of systems &mdash; so for end-users who must compile software for a variety
+of systems, there are advantages to the autotools.
+
+<p>
+<hr>
+<p>
+
+You might also want to read
+<a href="http://www.dwheeler.com/essays/releasing-floss-software.html">Releasing Free/Libre/Open Source Software (FLOSS) for Source Installation</a>
+
+<!--
+
+Notes, esp. for creating the video:
+
+Audio:
+http://music.paniq.cc/album/beyond-good-and-evil
+Discordian Nights
+Beyond Good and Evil
+by paniq
+0:00.. fade at 0:15..
+End: 3:42 (or 3:27) and let it ride to end (~4:15)
+CC-BY-SA 3.0
+
+
+*or*
+Knark
+Story Of Ohm
+by paniq
+[Knark is a Linux rootkit:
+http://www.sans.org/security-resources/idfaq/knark.php
+as well as slang for "drugs"]
+
+Other audio options:
+http://gratisvibes.com/post/goto80-and-digi-dig/
+Song: Bull Cactus
+Album: Digi-Dig
+by Goto-80
+Creative Commons Attribution-NonCommercial 2.5 License
+
+http://pro.jamendo.com/royalty-free-music-library#pn=1&tag=327%2029&theme=&speed=&sound=&search=&playlist=&duration=&profavorites=&proshare=&voicegender=&country=&order=&lang=&inst1=
+Eurogate - Sirius
+
+http://www.jamendo.com/en/album/6875
+Eurogate - Sirius
+"Sampling" license.
+
+
+
+http://music.paniq.cc/
+Do CC-BY-SA 3.0
+http://music.paniq.cc/album/from-zero-to-hero
+Und alle so: "Yeaahh!"
+http://music.paniq.cc/album/neurons-fire-at-will
+Elektronische Musik [but has German I don't understand]
+
+
+
+To record video:
+ - Use 16x9 aspect.  
+ - Higher bitrates
+ - WebM files - Vp8 video codec and Vorbis Audio codecs
+ - de-interlaced (NOT interlaced)
+ - 1080p: Video bitrate 8000 kbps, mono audio 128 kbps. 1920x1080
+ - or 720p: 5000 kbps, 128 kbps.  1280x720
+ - Framerate 30 fps
+ - 1x1 (square) pixels
+   http://support.google.com/youtube/bin/static.py?hl=en&guide=1728585&page=guide.cs
+
+Linux tools for recording, per https://lwn.net/Articles/478370/
+* GNOME shell's control-alt-shift-R turns on/off recording.
+  Control settings with: dconf-editor org.gnome.shell
+  [UGH: Doesn't record audio. Does save video as webm, doubleplusgood.]
+* recordMyDesktop (Qt or GTK front ends)
+  [It only saves to ogv, not vp8 (webm).]
+* Byzanz (recommended by http://fedoraproject.org/wiki/ScreenCasting)
+  [Animated GIFs are its focus.  No webm. Yuk.]
+* Istanbul (can do OpenGL, but less efficient, and apparantly buggy)
+* Kazam https://launchpad.net/kazam
+  [Have to install specially, no package.]
+
+This one suggests ffmpeg:
+http://id10terror.net/2011/11/how-to-record-a-screencast-using-ffmpeg-in-fedora-linux/
+Original command:
+(yum install ffmpeg xorg-x11-utils)
+ffmpeg -f alsa -ac 2 -i hw:0,0 -f x11grab -r 30 -s $(xwininfo -root | grep 'geometry' | awk '{print $2;}') -i :0.0 -acodec libmp3lame -ab 384k -vcodec libx264 -vpre lossless_ultrafast -threads 0 output-`date +"%m-%d-%Y_%H-%M-%S"`.mp4
+Legend:
+-f = force format
+-ac = audio channels
+-i = input
+-r = framerate
+-s = screen dimensions
+-acodec = audio codec
+-ab = audio bitrate
+-vcodec = video codec
+-vpre = video preset
+-threads = specify multithreading (0 is auto)
+output-`date +"%m-%d-%Y_%H-%M-%S"`.mp4  =  Will save the output file with a timestamp (eg. output-11-01-2011_19-25-29.mp4)
+Then convert to final format:
+ffmpeg -i "$1" -s 1280x720 -aspect 16:9 -vcodec libx264 -vpre lossless_ultrafast -acodec copy "${1%.*}"-final.mp4
+But those use x264 and mp4.  I want webm.
+ffmpeg -f alsa -ac 2 -i hw:0,0 -f x11grab -r 30 -s $(xwininfo -root | grep 'geometry' | awk '{print $2;}') -i :0.0 -acodec libvorbis -ab 384k -vcodec libx264 -vpre lossless_ultrafast -threads 0 output-`date +"%m-%d-%Y_%H-%M-%S"`.mp4
+
+NixiePixel:
+ffmpeg -r 30 -s 1680x1050 -f x11grab -i :0.0 -vcodec msmpeg4v2 -qscale 2 filename.avi
+
+
+http://www.catswhocode.com/blog/19-ffmpeg-commands-for-all-needs
+
+
+Yuk, this is complicated.
+
+Another approach:
+- Audacity to record sound (and mix in music later)
+- control-alt-shift-R to record video
+- Mix using:
+  ffmpeg -i shell-video-file.webm -i audio-file.ogg result.webm
+That'd work, but I can't set my screen to the best size! Fail.
+
+Okay, so let's set a subset of the screen to be captured, switch
+LibreOffice to display to a window & put it inside the screen capture window:
+[720p: 5000 kbps, 128 kbps.  1280x720]
+# Compare with:
+# ffmpeg -f alsa -ac 2 -i hw:0,0 -f x11grab -r 30 -s $(xwininfo -root | grep 'geometry' | awk '{print $2;}') -i :0.0 -acodec libmp3lame -ab 384k -vcodec libx264 -vpre lossless_ultrafast -threads 0 output-`date +"%m-%d-%Y_%H-%M-%S"`.mp4
+
+CAPTURE USING ffmpeg:
+# Audio in, video in, audio out, video out. 1280x720 is Youtube 720p.
+ffmpeg \
+-f pulse -i hw:0,0 \
+-r 30 -s 1280x720 -f x11grab -show_region 1 -i 0:0+30,20 \
+-acodec libvorbis \
+-vcodec msmpeg4v2 -qscale 2 \
+result.avi
+
+OTHERS:
+ffmpeg -r 30 -s 1680x1050 -f x11grab -i :0.0 -vcodec msmpeg4v2 -qscale 2 filename.avi
+ffmpeg -f alsa -ac 2 -i hw:0,0 -f x11grab -r 30 -s $(xwininfo -root | grep 'geometry' | awk '{print $2;}') -i :0.0 -acodec libmp3lame -ab 384k -vcodec libx264 -vpre lossless_ultrafast -threads 0 output-`date +"%m-%d-%Y_%H-%M-%S"`.mp4
+
+Note: "HuffYUV" video codec could be used for lossless intermediary.
+Note: With pulseaudio, use "pulse" not "alsa" for audio in.
+
+The "-show_region" shows where the grabbing is occurring, but doesn't
+seem to work on my ffmpeg (newer option?).  Audio capture fails too.
+This worked:
+ffmpeg -r 30 -s 1280x720 -f x11grab -i :0 -vcodec msmpeg4v2 -qscale 2 result.avi
+
+I used this in recordmydesktop - but sometimes doesn't work.
+If I remove this, does it help?
+-\-v_bitrate 2000000
+
+BIG ALTERNATIVE: Go back to recordmydesktop, it can do 1280x720 and audio and
+normally shows the recording frame:
+
+THIS WORKS:
+recordmydesktop -x 50 -y 100 -\-width 1280 -\-height 720 -\-fps 30 \
+-\-device pulse -o out.ogv
+
+(Generates .ogv files.)
+(Pause with control+leftAlt+p; stop with contro+leftAlt+s)
+
+
+http://johndyer.name/ffmpeg-settings-for-html5-codecs-h264mp4-theoraogg-vp8webm/
+ffmpeg Settings for HTML5 codecs (h264/mp4, theora/ogg, vp8/webm)
+REM mp4  (H.264 / ACC)
+"c:\program files\ffmpeg\bin\ffmpeg.exe" -i %1 -b 1500k -vcodec libx264 -vpre slow -vpre baseline                                           -g 30 -s 640x360 %1.mp4
+REM webm (VP8 / Vorbis)
+"c:\program files\ffmpeg\bin\ffmpeg.exe" -i %1 -b 1500k -vcodec libvpx                              -acodec libvorbis -ab 160000 -f webm    -g 30 -s 640x360 %1.webm
+REM ogv  (Theora / Vorbis)
+"c:\program files\ffmpeg\bin\ffmpeg.exe" -i %1 -b 1500k -vcodec libtheora                           -acodec libvorbis -ab 160000            -g 30 -s 640x360 %1.ogv
+REM jpeg (screenshot at 10 seconds)
+"c:\program files\ffmpeg\bin\ffmpeg.exe" -i %1 -ss 00:10 -vframes 1 -r 1 -s 640x360 -f image2 %1.jpg
+
+# Convert to webm:
+ffmpeg -i $1 -b 1500k -vcodec libvpx -acodec libvorbis -ab 160000 -f webm $1.webm
+
+This claims that ffmpeg no longer works for ogv to webm conversion due to a bug (ffmpeg broken recently, produces rectangles):
+http://askubuntu.com/questions/45231/how-to-make-webm-desktop-recordings
+and should use "avconv" (fork) instead:
+avconv -i input.ogv output.webm
+(or transmageddon).
+But there's no avconv package easily available on Fedora.
+
+So I just used:
+  ffmpeg -i FILENAME -f webm FILENAME.webm
+and it DID work.
+
+
+ffmpeg -ss 0 -i VIDEO.webm -f image2 -vframes 1 POSTER.jpg
+
+
+
+Screen setup:
+PS1='[\W]\$ '
+PROMPT_COMMAND='printf "\033]0;%s\007" "${PWD/#$HOME/~}"'
+
+
+I have set my system so that:
+alias ls='ls -F \-\-color=auto'
+
+
+http://youtu.be/4q_inV9M_us
+
+This is an introduction to the autotools (autoconf, automake, and libtool) for software developers.  It presumes you already know how to develop software on Unix-like systems (Linux, *BSD, Apple MacOS, Cygwin, Solaris, etc.)
+
+autotools, autoconf, automake, libtool, POSIX, Unix, "software development" , computer, Linux,  Introduction, Tutorial,  "software tutorial"
+
+-->
+
+</body>
+</html>
+

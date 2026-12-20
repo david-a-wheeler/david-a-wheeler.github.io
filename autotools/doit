@@ -1,0 +1,384 @@
+#!/bin/sh
+
+# This script implements the steps of my tutorial
+# "Introduction to autotools (autoconf, automake, and libtool)"
+# http://www.dwheeler.com/autotools
+
+# This just sets up the script:
+
+update () { # Copy $1 to $2, but only if they are different.
+  if ! test -e "$2" || ! cmp -s "$1" "$2" ; then
+    echo Updating: cp -p "$1" "$2"
+    cp -p "$1" "$2"
+  fi
+}
+
+# Halt if unhandled error:
+set -e
+# Set up to show what we're doing...
+set -v
+
+
+
+
+
+#### SLIDE "TRIVIAL EXAMPLE" ####
+
+# Erase "hello" subdir to start with a clean slate.
+rm -fr hello/
+
+# Set up git repository - this also creates the "hello" subdirectory.
+# We could use "git clone" instead if the files already existed.
+git init hello
+cd hello
+
+ls
+
+# Here's a really minimal configure.ac:
+cat > configure.ac << END__OF__FILE
+# Initialize autoconf, giving the project name and version number:
+AC_INIT([hello], [0.01])
+# This should be last - it outputs stuff where it's needed:
+AC_OUTPUT
+END__OF__FILE
+
+git add configure.ac
+
+# Introduce "autoreconf", which invokes the autotools in right order to
+# create "configure" and other files.  Option "-i" installs any needed files.
+autoreconf -i
+
+ls
+
+./configure
+# Didn't do much, but it did run!
+
+ls -l
+
+#### SWITCH BACK TO SLIDES; SHOW "configure.ac language" ####
+
+
+#### SLIDE "Using the example" ####
+
+# (This is "BETTER CONFIGURE.AC" (load from better-configure.ac) #
+
+#### INSTEAD,
+####  cp ../better-configure.ac configure.ac
+####  cat configure.ac
+cat > configure.ac << END__OF__FILE
+# Autoconf requirements
+# Initialize, but use more options.  Note parameters brackets and whitespace.
+AC_INIT([hello], [0.01], [dwheeler@dwheeler.com],
+        [hello], [http://www.dwheeler.com/])
+# Force autoconf to be at least this version number:
+AC_PREREQ([2.68])
+# Safety check - list a source file that wouldn't be in other directories:
+AC_CONFIG_SRCDIR([hello.c])
+# Put configuration results here, so we can easily #include them:
+AC_CONFIG_HEADERS([config.h])
+# Put autotools auxiliary files in a subdir, so they don't clutter top dir:
+AC_CONFIG_AUX_DIR([build-aux])
+
+# Enable "automake" to simplify creating makefiles:
+AM_INIT_AUTOMAKE([1.11 -Wall -Werror])
+AC_CONFIG_FILES([Makefile])
+
+# Look for a C compiler:
+AC_PROG_CC
+
+# Perhaps check for: (more) programs, libraries, header files, types,
+# structures, compiler characteristics, library functions, system services.
+
+# Do final output.
+AC_OUTPUT
+END__OF__FILE
+update configure.ac ../better-configure.ac
+
+
+# From slide: Trivial "hello.c" example ####
+
+#### INSTEAD:
+#### cp ../hello.c .
+#### cat hello.c
+cat > hello.c << END__OF__FILE
+#include <stdio.h>
+int
+main()
+{
+  printf ("Hello, world!\n");
+  return 0;
+}
+END__OF__FILE
+update hello.c ../hello.c
+
+
+# Track the example.
+git add hello.c
+
+
+# From the slide: Initial Makefile.am #
+
+# Now let's enter a simple Makefile.am; I'll just type it in:
+cat > Makefile.am << END__OF__FILE
+bin_PROGRAMS = hello
+hello_SOURCES = hello.c
+END__OF__FILE
+
+git add Makefile.am
+
+# From the slide: Using the example #
+
+# Now rebuild - this will fail initially
+autoreconf -i || true
+
+# Failed because we don't have some files.  We *could* tell autoconf
+# we don't need them, but they're a good idea, so create them:
+# Note that we'll accept GPLv3 as liecnse
+list="INSTALL NEWS README AUTHORS ChangeLog COPYING"
+touch $list
+git add $list
+
+# Now invoke autoreconf to create the "configure" script, and try it out:
+autoreconf -i
+./configure
+make
+./hello
+
+# Demo that we've got a lot more capability now.
+# Autotools auto-supports make install, DESTDIR, make uninstall, make dist
+t="$(mktemp -d)"
+echo "Will install/uninstall in temporary directory t = $t"
+DESTDIR="$t" make install
+find "$t"
+DESTDIR="$t" make uninstall
+find "$t"
+make dist
+tar tvzf *.tar.gz
+# This tests the redistribution: DO "make distcheck" BEFORE RELEASE!
+make distcheck
+
+# Looks great, let's commit it.
+git commit -a -m "First version"
+
+
+#### NEXT SLIDE: Modifying/adding source files ####
+# From now on, you can just edit and run "make" -
+# automake's generated makefile will rebuild whatever's needed
+# (you don't need to keep using autoreconf or ./configure)
+
+
+sed -i.bak -e '/^hello_SOURCES/s/$/ whine.c whine.h/' Makefile.am
+
+# Let's include the 'config.h' file that autoconf creates, and create
+# second .c file as a source file:
+
+sed -i.bak -e '1i #include "config.h"' hello.c
+
+sed -i.bak -e '2a #include "whine.h"' hello.c
+sed -i.bak -e '/return /i\
+  whine();' hello.c
+cat > whine.h << END__OF__FILE
+void whine();
+END__OF__FILE
+
+
+#### INSTEAD:
+#### cp ../whine.c .
+#### cat whine.c
+cat > whine.c << END__OF__FILE
+#include "config.h"
+#include <stdio.h>
+#include "whine.h"
+void
+whine() {
+  printf("Whine, whine\n");
+}
+END__OF__FILE
+update whine.c ../whine.c
+
+
+git add whine.c whine.h
+
+make
+
+./hello
+
+git status
+git commit -a -m 'Added whine file.'
+
+#### DONE WITH INTERACTIVE DEMO
+
+
+#### SLIDE: Common autotools error messages ... ####
+
+echo "hello_CPPFLAGS = -DDEBUG" >> Makefile.am
+
+# Let's make.  This will fail, but I will then explain why.
+make || true
+
+# This failed saying that:
+# Makefile.am:2: compiling `hello.c' with per-target flags requires `AM_PROG_CC_C_O' in `configure.ac'
+
+# Some automake capabilities require that you turn on the "AM_PROG_CC_O"
+# option in configure.ac. But no problem, we're told how to do it:
+sed -i.bak -e '/AC_PROG_CC/a\
+AM_PROG_CC_C_O' configure.ac
+
+# Now make again.  This will fail too, in a different way:
+make || true
+# This produces these errors:
+#  configure.ac:17: required file `build-aux/compile' not found
+#  configure.ac:17:   `automake --add-missing' can install `compile'
+#  Makefile:171: recipe for target `Makefile.in' failed
+# It turns out that adding the AM_PROG_CC_C_O option requires that we install
+# a new file in  build-aux, and running "make" will not do that automatically.
+# Whenever you see a report that an auxiliary file is missing that that
+# "automake --add-missing" can install something, run "autoreconf -i":
+
+autoreconf -i
+
+# Now we can make successfully:
+make
+
+
+#### DONE WITH DEMO
+
+#### NEXT SLIDE: Creating "m4" subdirectory ####
+
+# Modern autotools documents recommend that you create an "m4"
+# subdirectory, but aren't as clear about how to do that.  Let me show you.
+
+rm aclocal.m4
+mkdir m4
+sed -i.bak -e '/^AC_CONFIG_AUX_DIR/a AC_CONFIG_MACRO_DIR([m4])' configure.ac
+sed -i.bak -e '1i ACLOCAL_AMFLAGS = -I m4 --install' Makefile.am
+more configure.ac Makefile.am | cat
+
+#### NEXT SLIDE: Solution ####
+
+# That should be all, but it's not. Autoreconf -i fails to create new
+# directories (bug reported to autoconf 2.68 developers), and git won't store
+# empty directories. Workaround: Create a dummy file that's in git and tarball.
+touch m4/NOTES
+git add m4/NOTES
+sed -i.bak -e '$a EXTRA_DIST = m4/NOTES' Makefile.am
+# We've mucked with autoconf's internals, so need to regenerate the files
+# generated by autotools:
+autoreconf -i
+
+update configure.ac ../template-configure.ac
+
+# Now we can "make" 
+make
+
+git commit -a -m "Create usable m4 subdirectory."
+
+
+#### NEXT SLIDE: SWITCH AWAY TO: Source subdirectories.  ####
+
+#### SLIDE: Non-recursive makefile with autotools ####
+
+# Discuss subdirectories, recursive vs. non-recursive make
+#  For recursive, set SUBDIRS = ... in top Makefile.am, create Makefile.am's
+#  in subdirs, and configure.ac must list them all as AC_CONFIG_FILEs.
+# But don't do that!  Recursive makefiles, while traditional, are a bad idea.
+# They tend to not build everything (rules separated) are slower, and
+# are more annoying to maintain.
+# We'll do non-recursive make.  Use "subdir-objects" in AM_INIT_AUTOMAKE
+# (You may also want to use nobase_... when marking stuff to distribute).
+mkdir src
+git mv hello.c whine.[ch] src
+rm *.o
+cat > Makefile.am << END__OF__FILE
+ACLOCAL_AMFLAGS = -I m4 --install
+bin_PROGRAMS = hello
+hello_SOURCES = src/hello.c src/whine.c src/whine.h
+END__OF__FILE
+
+sed -i.bak -e 's!^AM_INIT.*!AM_INIT_AUTOMAKE([subdir-objects -Wall -Werror])!' configure.ac
+sed -i.bak -e 's!^AC_CONFIG_SRCDIR.*!AC_CONFIG_SRCDIR([src/hello.c])!' configure.ac
+
+# Now make.  This would fail if we hadn't already added AM_PROG_CC_C_O
+# but even if it failed, you know how to read the error message and handle it!
+make
+
+git commit -a -m 'Move source files to subdirectory and use non-recursive makefile.'
+
+make distcheck
+
+make dist
+tar tvzf *.tar.gz
+
+#### SLIDE: Libtool... ####
+
+sed -i.bak -e '/^AC_CONFIG_FILES/a\
+LT_INIT' configure.ac
+
+#### INSTEAD:
+####  cp ../library-Makefile.am Makefile.am
+####  cat Makefile.am
+cat > Makefile.am << "END__OF__FILE"
+ACLOCAL_AMFLAGS = -I m4 --install
+
+lib_LTLIBRARIES = libwhine-1.0.la
+libwhine_1_0_la_SOURCES = src/whine.c src/whine.h
+libwhine_1_0_la_LDFLAGS = -version-info 0:0:0
+include_HEADERS = src/whine.h
+
+bin_PROGRAMS = hello
+hello_SOURCES = src/hello.c
+hello_LDADD = $(lib_LTLIBRARIES)
+END__OF__FILE
+update Makefile.am ../library-Makefile.am
+
+
+# This make will fail, because libtool needs more tools...
+make || true
+# No big deal, we now know to run "autoreconf -i" for that error messsage.
+autoreconf -i
+make
+./hello
+
+# NOT Covered: subdirectories under include, handling config.h,
+# creating .pc.in file.
+
+#### NEXT SLIDE: Autoconfiscation
+
+autoscan
+cat configure.scan
+
+
+#### SWITCH TO SLIDE "Advanced m4sh style rules" ####
+#### No more in script.
+
+
+exit 0
+
+
+
+# "make clean" doesn't clean everything - this erases all untracked.
+# Don't normally need to do this, but we're going to move internal m4 files.
+# git clean -fd
+# ls
+
+
+
+# More complicated one - create special installation directory
+
+cat > Makefile.am << "END__OF__FILE"
+ACLOCAL_AMFLAGS = -I m4 --install
+
+lib_LTLIBRARIES = libwhine-1.0.la
+libwhine_1_0_la_SOURCES = src/whine.c src/whine.h
+
+library_includedir=$(includedir)/whine-1.0/whine
+library_include_HEADERS = src/whine.h
+
+bin_PROGRAMS = hello
+hello_SOURCES = src/hello.c
+hello_LDADD = $(lib_LTLIBRARIES)
+END__OF__FILE
+
+make
+./hello
+
